@@ -28,8 +28,7 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* Performance UI: no text selection or iOS copy/callout menu on
-     double-tap / long-press anywhere (the connection log below is the
-     one exception, so it stays selectable for copying). */
+     double-tap / long-press anywhere. */
   *, *::before, *::after{
     user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   }
@@ -171,7 +170,7 @@
   .ble-extra-btn[hidden]{ display:none; }
   .ble-extra-btn:disabled{ opacity:.55; cursor:default; }
   .ble-extra-btn.reconnect{ color:var(--acid); border:1px solid #3d5a1e; background:var(--panel2); }
-  /* connection-method switch + diagnostic tools (log / GATT-only test) */
+  /* connection-method switch */
   .ble-mode-label{ font-size:11.5px; font-weight:900; color:var(--dim); letter-spacing:.08em; margin:10px 0 5px; }
   .ble-mode{ display:grid; grid-template-columns:1fr 1fr; gap:5px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:4px; }
   .ble-mode button{
@@ -179,42 +178,6 @@
     font-weight:900; font-size:12px; padding:7px 4px; line-height:1.3; min-height:34px;
   }
   .ble-mode button.active{ background:var(--cyan); color:#06222a; }
-  .ble-tools{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-  .ble-tools .ble-extra-btn{ margin-top:0; }
-  .ble-log-panel{
-    margin-top:8px; background:#070a10; border:1px solid var(--line);
-    border-radius:12px; padding:8px 10px 10px;
-  }
-  .ble-log-panel[hidden]{ display:none; }
-  .ble-log-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
-  .ble-log-head .ttl{ font-size:12px; font-weight:900; color:var(--dim); letter-spacing:.08em; }
-  .ble-log-copy{
-    background:var(--panel2); color:var(--cyan); border:1px solid var(--line);
-    border-radius:8px; padding:5px 12px; font-weight:900; font-size:12px; min-height:32px;
-  }
-  #ble-log{
-    margin:0; max-height:150px; overflow-y:auto; touch-action:pan-y;
-    font-family:"IBM Plex Mono", monospace; font-size:11px; line-height:1.6;
-    color:#b9c8de; white-space:pre-wrap; word-break:break-all;
-    user-select:text; -webkit-user-select:text; -webkit-touch-callout:default;
-  }
-  #ble-log, #ble-log *{
-    user-select:text; -webkit-user-select:text; -webkit-touch-callout:default;
-  }
-  #ble-log .ble-log-alert{
-    color:#ffd7e0; background:#4a1220; font-weight:700;
-    border-radius:3px; padding:0 3px;
-  }
-  .ble-log-summary{
-    font-size:13px; font-weight:900; line-height:1.5; border-radius:8px;
-    padding:7px 10px; margin-bottom:7px; color:var(--cyan);
-    background:var(--panel2); border:1px solid var(--line);
-    white-space:pre-line;
-  }
-  .ble-log-summary[hidden]{ display:none; }
-  .ble-log-summary.alert{ color:#ffd7e0; background:#4a1220; border-color:#7a2438; }
-  .ble-log-summary.ok{ color:#e6ffb0; background:#22330d; border-color:#3d5a1e; }
-
   .vol-row{ display:flex; align-items:center; gap:12px; }
   .vol-row label{ font-size:13px; font-weight:900; color:var(--dim); white-space:nowrap; }
   input[type=range]{
@@ -247,17 +210,9 @@
   }
   #pad, #pad *{
     user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    -webkit-user-drag:none; outline:none;
   }
   #pad.active{ border-color:#3d5a1e; }
-  .pad-axis{ position:absolute; font-size:11.5px; font-weight:900; letter-spacing:.12em; color:rgba(180,198,225,.55); pointer-events:none; }
-  .pad-slide-hint{ right:14px; top:10px; }
-  .pad-center{
-    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:6px; pointer-events:none; text-align:center; padding:20px; transition:opacity .2s;
-  }
-  .pad-center .big{ font-size:clamp(22px,3.4vw,34px); font-weight:900; color:rgba(238,242,248,.92); }
-  .pad-center .small{ font-size:14px; color:var(--dim); font-weight:700; line-height:1.6; }
-  #pad.active .pad-center{ opacity:.18; }
   /* blue glow shown for Space-key / demo (real touches get per-finger glows).
      The element box (520px) is deliberately much larger than the visible
      glow (~360px across): the gradient is an explicit 190px-radius circle
@@ -286,26 +241,23 @@
      Same anti-square construction as #touch-dot: 520px box, explicit
      190px gradient fully transparent at 184px, ~76px transparent
      margin to the box edge, no background colour / border / blend
-     mode. The bright core (::after) is a radial gradient too, not a
-     solid disc with filter:blur — a blurred element can be clipped
-     to its rectangular filter region on iOS and show that rectangle;
-     the gradient core fades to transparent well inside its own box. */
+     mode, and no extra core element (::after) either: a second
+     stacked layer is another rectangle iOS can flash on a
+     double-tap-and-hold, and the gradient already carries a bright
+     core. Double-tap-and-hold is also disarmed at the gesture level
+     below (touchstart/touchmove preventDefault, no selection, no
+     drag), so the browser never starts its selection / callout /
+     drag-preview rectangle over the pad. */
   .finger-glow{
     position:absolute; left:0; top:0; width:520px; height:520px; margin:-260px 0 0 -260px; border-radius:50%;
     background:transparent radial-gradient(circle 190px at 50% 50%, rgba(205,240,255,.95) 0, rgba(90,190,255,.72) 46px, rgba(35,115,255,.36) 107px, rgba(25,75,255,.12) 158px, rgba(25,75,255,0) 184px);
     border:0; pointer-events:none; opacity:1;
     z-index:3;
   }
-  .finger-glow::after{
-    content:""; position:absolute; left:50%; top:50%; width:160px; height:160px; margin:-80px 0 0 -80px;
-    border-radius:50%; border:0;
-    background:transparent radial-gradient(circle 80px at 50% 50%, rgba(225,248,255,.9) 0, rgba(225,248,255,.55) 32px, rgba(225,248,255,0) 72px);
-  }
   .finger-glow.visible{ opacity:1; }
   .finger-glow.fading{ opacity:0; transition:opacity .35s ease; }
-  /* pad text off: hide every text overlay on the pad, keep the pad itself */
-  body.pad-text-off .pad-axis,
-  body.pad-text-off .pad-center,
+  /* pad text on shows only the readout (フィルター / 開き具合 / ワブル);
+     pad text off hides even that, keeping the plain pad */
   body.pad-text-off .pad-readout{ display:none !important; }
   .pad-readout{
     position:absolute; left:12px; bottom:10px; display:flex; gap:14px; pointer-events:none;
@@ -313,10 +265,10 @@
   }
   .pad-readout b{ color:var(--cyan); font-family:"IBM Plex Mono",monospace; }
   #pad-full-btn{
-    position:absolute; bottom:12px; right:12px; z-index:6;
-    width:44px; height:44px; padding:0; display:grid; place-items:center;
+    position:absolute; top:10px; right:10px; z-index:6;
+    width:28px; height:28px; min-height:0; padding:0; display:grid; place-items:center;
     background:rgba(18,22,31,.82); color:var(--ink); border:1px solid var(--line);
-    border-radius:10px; font-weight:400; font-size:26px; line-height:1;
+    border-radius:8px; font-weight:400; font-size:18px; line-height:1;
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
   }
   #pad-full-btn:active{ transform:translateY(1px); }
@@ -332,8 +284,8 @@
   }
   body.pad-only #pad{ border:0; border-radius:0; }
   body.pad-only #pad-full-btn{
-    bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    right:max(12px, env(safe-area-inset-right, 0px));
+    top:calc(10px + env(safe-area-inset-top, 0px));
+    right:max(10px, env(safe-area-inset-right, 0px));
     opacity:.85;
   }
 
@@ -426,13 +378,8 @@
     .fx-grid .wobble-btn{ line-height:1.25; padding:6px 2px; }
     .block-fxparams .wobble-btn{ padding:7px 6px; font-size:13px; min-height:38px; }
     input[type=range]{ height:38px; }
-    /* the pad is short on phones: shrink its text so nothing overlaps */
-    .pad-center{ padding:12px; gap:4px; }
-    .pad-center .big{ font-size:18px; }
-    .pad-center .small{ font-size:11.5px; line-height:1.5; }
     .pad-readout{ font-size:11px; gap:10px; left:10px; bottom:8px; }
-    .pad-slide-hint{ display:none; } /* centre text already explains it; readout needs the room */
-    #pad-full-btn{ width:40px; height:40px; font-size:24px; bottom:8px; right:8px; }
+    #pad-full-btn{ width:26px; height:26px; font-size:16px; top:8px; right:8px; }
     .segmented button small{ display:none; }
     .ble-extra-btn{ font-size:12px; padding:7px 8px; margin-top:6px; min-height:36px; }
     .connect-btn{ font-size:13px; }
@@ -472,7 +419,7 @@
      push the on-screen keyboard header under the pad */
   @media (max-width:560px){
     .workspace{ grid-template-rows:minmax(0,auto) minmax(96px,1fr); }
-    /* the diagnostic controls make the side column taller than a phone
+    /* the connection controls make the side column taller than a phone
        screen: it scrolls internally instead of overlapping the pad
        and the keyboard header */
     .side{ gap:7px 12px; padding:9px 12px; min-height:0; overflow-y:auto; }
@@ -485,8 +432,6 @@
     .ble-extra-btn{ min-height:32px; padding:5px 8px; }
     .ble-mode-label{ margin:7px 0 4px; font-size:11px; }
     .ble-mode button{ font-size:11px; min-height:30px; padding:5px 2px; }
-    .ble-tools{ gap:6px; margin-top:6px; }
-    #ble-log{ max-height:118px; font-size:10.5px; }
     input[type=range]{ height:34px; }
     .kb-head{ margin-bottom:6px; }
     .oct-btn{ min-height:34px; padding:4px 8px; }
@@ -527,9 +472,9 @@
         <button type="button" id="mode-touch" class="active">タッチゲート<small>鍵盤で音程・画面タッチで発音</small></button>
         <button type="button" id="mode-key" >鍵盤ゲート<small>鍵盤を押すとそのまま発音</small></button>
       </div>
-      <button type="button" class="wobble-btn" id="wobble-btn" aria-pressed="true">うねり: オン</button>
+      <button type="button" class="wobble-btn" id="wobble-btn" aria-pressed="false">うねり: オフ</button>
       <div class="fx-grid">
-        <button type="button" class="wobble-btn" id="dist-btn" aria-pressed="true">ディストーション: オン</button>
+        <button type="button" class="wobble-btn" id="dist-btn" aria-pressed="false">ディストーション: オフ</button>
         <button type="button" class="wobble-btn" id="oct-btn" aria-pressed="true">オクターバー: オン</button>
         <button type="button" class="wobble-btn span2" id="pad-text-btn" aria-pressed="false">パッド文字: オフ</button>
       </div>
@@ -561,36 +506,36 @@
           <div class="fx-group-title">フィルター</div>
           <div class="param-row">
             <label for="fx-initial-cutoff">最初の閉じ具合</label>
-            <input type="range" id="fx-initial-cutoff" min="0" max="1000" step="1" value="503" aria-label="最初のフィルターの閉じ具合（初期カットオフ周波数）">
-            <span class="param-val" id="fx-initial-cutoff-val">350Hz</span>
+            <input type="range" id="fx-initial-cutoff" min="0" max="1000" step="1" value="373" aria-label="最初のフィルターの閉じ具合（初期カットオフ周波数）">
+            <span class="param-val" id="fx-initial-cutoff-val">222Hz</span>
           </div>
           <p class="param-hint">タッチした瞬間のカットオフ周波数です。小さいほど閉じた（こもった）音、大きいほど最初から開いた音になります。指をスライドすると、そこからさらに開いていきます。</p>
           <div class="param-row">
             <label for="fx-filter-sens">スライドの効き</label>
-            <input type="range" id="fx-filter-sens" min="20" max="200" step="5" value="60" aria-label="フィルターの効き（スライド距離に対する開き具合）">
-            <span class="param-val" id="fx-filter-sens-val">60%</span>
+            <input type="range" id="fx-filter-sens" min="20" max="200" step="5" value="35" aria-label="フィルターの効き（スライド距離に対する開き具合）">
+            <span class="param-val" id="fx-filter-sens-val">35%</span>
           </div>
-          <p class="param-hint">タッチしてスライドしたとき、フィルターが開く速さです。小さいほど緩やかで、全開まで長くスライドする必要があります。大きいほど少しのスライドで素早く開きます。100%が従来の効きで、初期値は緩やかな60%です。演奏中に変えると、その場で開き具合に反映されます。</p>
+          <p class="param-hint">タッチしてスライドしたとき、フィルターが開く速さです。小さいほど緩やかで、全開まで長くスライドする必要があります。大きいほど少しのスライドで素早く開きます。100%が従来の効きで、初期値は緩やかな35%です。演奏中に変えると、その場で開き具合に反映されます。</p>
         </div>
         <div class="fx-group">
           <div class="fx-group-title">ディストーション</div>
           <div class="param-row">
             <label for="fx-drive">ドライブ量</label>
-            <input type="range" id="fx-drive" min="0" max="100" step="1" value="100" aria-label="ディストーションのドライブ量">
-            <span class="param-val" id="fx-drive-val">100%</span>
+            <input type="range" id="fx-drive" min="0" max="100" step="1" value="10" aria-label="ディストーションのドライブ量">
+            <span class="param-val" id="fx-drive-val">10%</span>
           </div>
         </div>
         <div class="fx-group">
           <div class="fx-group-title">オクターバー</div>
           <div class="param-row">
             <label for="fx-oct-down">下の量</label>
-            <input type="range" id="fx-oct-down" min="0" max="100" step="1" value="100" aria-label="オクターバーの下の量（1オクターブ下）">
-            <span class="param-val" id="fx-oct-down-val">100%</span>
+            <input type="range" id="fx-oct-down" min="0" max="100" step="1" value="0" aria-label="オクターバーの下の量（1オクターブ下）">
+            <span class="param-val" id="fx-oct-down-val">0%</span>
           </div>
           <div class="param-row">
             <label for="fx-oct-up">上の量</label>
-            <input type="range" id="fx-oct-up" min="0" max="100" step="1" value="0" aria-label="オクターバーの上の量（1オクターブ上）">
-            <span class="param-val" id="fx-oct-up-val">0%</span>
+            <input type="range" id="fx-oct-up" min="0" max="100" step="1" value="60" aria-label="オクターバーの上の量（1オクターブ上）">
+            <span class="param-val" id="fx-oct-up-val">60%</span>
           </div>
           <p class="param-hint">現在の音程に追従する1オクターブ下／上の音を混ぜます。下を上げるほど太く重くなり、100%では下の音が主役に感じられる強さになります。上を上げるほど明るい倍音が増えます。</p>
         </div>
@@ -598,13 +543,13 @@
           <div class="fx-group-title">うねり（ワブル）</div>
           <div class="param-row">
             <label for="fx-wobble-speed">速さ</label>
-            <input type="range" id="fx-wobble-speed" min="0.5" max="14" step="0.1" value="0.5" aria-label="うねりの速さ">
-            <span class="param-val" id="fx-wobble-speed-val">0.5Hz</span>
+            <input type="range" id="fx-wobble-speed" min="0.5" max="14" step="0.1" value="3.8" aria-label="うねりの速さ">
+            <span class="param-val" id="fx-wobble-speed-val">3.8Hz</span>
           </div>
           <div class="param-row">
             <label for="fx-wobble-depth">深さ</label>
-            <input type="range" id="fx-wobble-depth" min="0" max="100" step="1" value="25" aria-label="うねりの深さ">
-            <span class="param-val" id="fx-wobble-depth-val">25%</span>
+            <input type="range" id="fx-wobble-depth" min="0" max="100" step="1" value="35" aria-label="うねりの深さ">
+            <span class="param-val" id="fx-wobble-depth-val">35%</span>
           </div>
         </div>
       </div>
@@ -633,19 +578,7 @@
       </div>
       <button type="button" class="ble-extra-btn reconnect" id="ble-reconnect-btn" hidden>同じキーボードに再接続</button>
       <button type="button" class="ble-extra-btn" id="ble-all-btn">すべてのデバイスから選ぶ（出ない・つながらない時）</button>
-      <div class="ble-tools">
-        <button type="button" class="ble-extra-btn" id="ble-test-btn">接続テスト（GATTのみ）</button>
-        <button type="button" class="ble-extra-btn" id="ble-log-btn" aria-expanded="false" aria-controls="ble-log-panel">接続ログを表示</button>
-      </div>
       <div class="conn-msg" id="conn-msg" aria-live="polite" style="margin-top:8px"></div>
-      <div class="ble-log-panel" id="ble-log-panel" hidden>
-        <div class="ble-log-head">
-          <span class="ttl">接続ログ</span>
-          <button type="button" class="ble-log-copy" id="ble-log-copy">ログをコピー</button>
-        </div>
-        <div class="ble-log-summary" id="ble-log-summary" hidden></div>
-        <pre id="ble-log" tabindex="0" aria-label="Bluetooth接続ログ（選択してコピーできます）"></pre>
-      </div>
       <div class="notice" style="margin-top:10px">
         <b>iPadではMIDIWeb Browserでこのページを開くのがおすすめです。</b>iPad標準のBluetooth MIDI接続を経由して「🎹 Web MIDI接続」が使えます（GarageBandでつながるキーボードなら、こちらでもつながるはずです）。
         Safari／ChromeではWeb MIDIもWeb Bluetoothも使えません。Bluefyの「Bluetooth直接接続」は代替手段ですが、機器によってはデバイス選択後に接続が完了しない場合があります。詳しくは「接続ガイド」へ。
@@ -664,19 +597,14 @@
 
   <div class="pad-wrap">
     <div id="pad" role="application" aria-label="タッチパッド。触れている間だけ発音します。どこを触れても同じ音から始まり、触れた位置から指を離すほどフィルターが開きます。">
-      <div class="pad-axis pad-slide-hint">触れた位置から離れるほど開く</div>
-      <div class="pad-center">
-        <div class="big">ここをタッチしている間だけ鳴る</div>
-        <div class="small" id="pad-center-sub">鍵盤で音程を決めて、指で押さえてください<br>どこを触れても同じ音から始まり、触れた位置から離れるほどフィルターが開きます</div>
-      </div>
       <div id="touch-dot"></div>
       <div class="pad-readout">
-        <span>フィルター <b id="ro-cutoff">350 Hz</b></span>
+        <span>フィルター <b id="ro-cutoff">222 Hz</b></span>
         <span>開き具合 <b id="ro-open">0%</b></span>
         <span>ワブル <b id="ro-wobble">— Hz</b></span>
       </div>
     </div>
-    <button type="button" id="pad-full-btn" aria-label="パッド全体表示">□</button>
+    <button type="button" id="pad-full-btn" aria-label="パッド全体表示">・</button>
   </div>
 </div>
 
@@ -721,9 +649,7 @@
       <li>App Storeから無料ブラウザ「<b>Bluefy</b>」（Web Bluetooth対応）をインストールします。</li>
       <li>Bluefyでこのページを開きます。</li>
       <li>MIDIキーボードの電源を入れ、Bluetooth接続モードにします（iPadの「設定」でペアリングする必要はありません）。Starr Labs iTarの場合は、BLEボタンを押して速く点滅する広告状態にしてください。一覧には「<b>SLABS-module</b>」や「<b>iTar-BLE</b>」と表示されます。</li>
-      <li>このページの「<b>Bluetooth直接接続</b>」を押し、一覧からキーボードを選んでください。接続方式は「<b>MIDIサービスで絞り込む</b>」が初期値です（iPad／Bluefyでも同じです）。「<b>すべてのデバイスから選ぶ</b>」にも切り替えられますが、まずは初期値のまま試し、つながらない場合に代替として使ってください。接続の進み具合（デバイス選択／デバイスへの接続／MIDIサービスの確認／MIDIキャラクタリスティックの確認／通知の開始）は、経過秒数と一緒に接続ボタンの近くに表示されます。デバイス選択画面は10分待つため、選択中にタイムアウト扱いにはなりません。選択後に15秒たっても進まない段階がある場合（デバイスへの接続は8秒×最大3回まで自動リトライします）は、「★タイムアウトした段階【○○】」と表示され、再試行できる状態に戻ります。選択をキャンセルした場合は、その旨が接続ログに記録され、再試行できる状態に戻ります。</li>
-      <li>どこで止まるか切り分けたい場合は「<b>接続テスト（GATTのみ）</b>」を押してください。デバイス選択とGATT接続だけを行い、成功したらデバイス名を表示してすぐ切断します。テストが成功するのに通常接続が止まる場合は、MIDIサービスの取得以降の問題です。テストでも止まる場合は、GATT接続自体の問題です。</li>
-      <li>接続の各段階は「<b>接続ログ</b>」に時刻付きで記録されます（失敗・タイムアウト時は自動で開きます）。止まった場合は「<b>ログをコピー</b>」を押して、コピーした内容をそのまま送ってください。どの段階で何が起きたか特定できます。</li>
+      <li>このページの「<b>Bluetooth直接接続</b>」を押し、一覧からキーボードを選んでください。接続方式は「<b>MIDIサービスで絞り込む</b>」が初期値です（iPad／Bluefyでも同じです）。「<b>すべてのデバイスから選ぶ</b>」にも切り替えられますが、まずは初期値のまま試し、つながらない場合に代替として使ってください。接続の進み具合（デバイス選択／デバイスへの接続／MIDIサービスの確認／MIDIキャラクタリスティックの確認／通知の開始）は、経過秒数と一緒に接続ボタンの近くに表示されます。デバイス選択画面は10分待つため、選択中にタイムアウト扱いにはなりません。選択後に15秒たっても進まない段階がある場合（デバイスへの接続は8秒×最大3回まで自動リトライします）は、「★タイムアウトした段階【○○】」と表示され、再試行できる状態に戻ります。選択をキャンセルした場合は、再試行できる状態に戻ります。</li>
       <li>鍵盤を押して音程をセットし、タッチパッドに触れると鳴ります。</li>
     </ol>
     <div class="warn-box">
@@ -765,13 +691,13 @@
 
     <h3>音の操作</h3>
     <ul>
-      <li><b>フィルター</b>：パッドのどこを触れても、触れた瞬間は同じ音から始まります。その最初の閉じ具合（初期カットオフ、既定350Hz）は「エフェクトのパラメーター調整」の「最初の閉じ具合」スライダーで変えられます（小さいほどこもった音、大きいほど最初から開いた音）。触れた位置（原点）から指を離すほど（方向は問いません）フィルターがさらに開いて明るくなり、原点に戻していくと最初の閉じ具合に戻ります。開く速さは「スライドの効き」スライダーで調整でき、小さいほど緩やか（全開まで長くスライドが必要）、大きいほど素早く開きます（100%が従来の効き、初期値は緩やかな60%です）。指を離して触れ直すと、新しい位置が原点になります</li>
+      <li><b>フィルター</b>：パッドのどこを触れても、触れた瞬間は同じ音から始まります。その最初の閉じ具合（初期カットオフ、既定222Hz）は「エフェクトのパラメーター調整」の「最初の閉じ具合」スライダーで変えられます（小さいほどこもった音、大きいほど最初から開いた音）。触れた位置（原点）から指を離すほど（方向は問いません）フィルターがさらに開いて明るくなり、原点に戻していくと最初の閉じ具合に戻ります。開く速さは「スライドの効き」スライダーで調整でき、小さいほど緩やか（全開まで長くスライドが必要）、大きいほど素早く開きます（100%が従来の効き、初期値は緩やかな35%です）。指を離して触れ直すと、新しい位置が原点になります</li>
       <li><b>うねり（ワブル）</b>：速さと深さは「エフェクトのパラメーター調整」のスライダーで決めます。「<b>うねり: オン／オフ</b>」で止めると、フィルターは指のスライド距離だけで決まる一定の開き具合になります</li>
       <li>複数指で触れた場合は、最初に触れた指が発音とフィルターを制御し、他の指は青い光だけが表示されます</li>
-      <li>パッド右下の「<b>□</b>」ボタンを押すと、タッチパッドだけが画面全体に広がります。右下の「□」ボタンかEscキーで元に戻ります</li>
+      <li>パッド右上の「<b>・</b>」ボタンを押すと、タッチパッドだけが画面全体に広がります。右上の「・」ボタンかEscキーで元に戻ります</li>
       <li>「<b>ディストーション: オン／オフ</b>」「<b>オクターバー: オン／オフ</b>」で、それぞれのエフェクトを個別に切り替えられます（演奏中でも切り替え可能）</li>
       <li>「<b>エフェクトのパラメーター調整</b>」を開くと、アタックの強さ、サスティン（余韻の長さ）、フィルターの最初の閉じ具合とスライドの効き、ディストーションのドライブ量、オクターバーの下／上の量、うねりの速さ／深さをスライダーで調整できます（演奏中でもリアルタイムに反映されます）</li>
-      <li>「<b>パッド文字: オン／オフ</b>」をオフにすると、パッド上の文字表示がすべて消えてパッド面だけになります。全体表示中もその状態が維持されます</li>
+      <li>「<b>パッド文字: オン／オフ</b>」をオンにすると、パッド上に「フィルター」「開き具合」「ワブル」の表示だけが出ます（それ以外の文字は出ません）。オフにするとその表示も消えてパッド面だけになります。全体表示中もその状態が維持されます</li>
       <li>パッドに触れた瞬間に、指の位置に<b>青い丸い光</b>が遅れなく現れて指の動きに追従します（マルチタッチ時は指ごとに表示。指を離すとふわっと消えます）</li>
       <li><b>音程の切り替え</b>：ベンド（グライド）はかからず、鍵盤を押し替えるたびに音程が即座に切り替わって1音ごとにアタックが付きます。その強さは「エフェクトのパラメーター調整」の「アタックの強さ」スライダーで調整でき、0%では音量・明るさのアクセントなしで音程だけが切り替わり、100%が以前の強いアタックです（初期値は0%で、アクセントなしです）。ピッチベンドメッセージは、音程が滑らないよう受け付けません</li>
       <li><b>サスティン（余韻）</b>：パッドから指を離したとき／ノートオフしたときに音が消えるまでの長さを、「エフェクトのパラメーター調整」の「サスティン」スライダーで0〜2000msに調整できます（初期値は20msで指を離すとほぼすぐに消え、0msでは従来通り素早く消えます）。余韻の途中で再度タッチ／ノートオンすると、その時点の音量から自然にアタックへつながります</li>
@@ -827,18 +753,18 @@
   var primaryPointerId = null;        // first finger down: controls gate + filter; extra fingers only glow
   var spaceHeld = false;
   var filterAmt = 0;                  // 0 = initial cutoff .. 1 = fully open (slide distance from touch origin)
-  var filterSensitivity = 0.6;        // slide-distance -> opening scale (slider 20..200%); 1 = previous feel, default 0.6 = gentler
-  var initialCutoffHz = 350;          // cutoff at the touch origin (distance 0); slider 60..2000Hz, log scale
+  var filterSensitivity = 0.35;       // slide-distance -> opening scale (slider 20..200%); 1 = previous feel, default 0.35 = gentler
+  var initialCutoffHz = 222;          // cutoff at the touch origin (distance 0); slider 60..2000Hz, log scale
   var glowX = 0.5, glowY = 0.5;       // demo / Space glow position, normalized
-  var wobbleRateHz = 0.5;             // wobble speed, set by slider (no longer pad Y)
-  var wobbleOn = true;                // false: LFO depth 0, filter follows slide distance only
-  var distOn = true;                  // waveshaper distortion (part of the default tone)
+  var wobbleRateHz = 3.8;             // wobble speed, set by slider (no longer pad Y)
+  var wobbleOn = false;               // off by default; false: LFO depth 0, filter follows slide distance only
+  var distOn = false;                 // waveshaper distortion (off by default)
   var octOn = true;                   // octaver: -1 / +1 octave blend following the note
-  var octDownAmt = 1.00;              // -1 octave amount 0..1 (full by default)
-  var octUpAmt = 0;                   // +1 octave amount 0..1 (0% by default)
+  var octDownAmt = 0;                 // -1 octave amount 0..1 (0% by default)
+  var octUpAmt = 0.60;                // +1 octave amount 0..1 (60% by default)
   // Effect parameters; defaults reproduce the previous fixed tone exactly.
-  var driveK = 12;                    // distortion drive: tanh(driveK * x); 12 = slider 100%
-  var wobbleDepthAmt = 0.25;          // LFO depth as a fraction of the cutoff
+  var driveK = 0.81;                  // distortion drive: tanh(driveK * x); 0.81 = slider 10% (12 = 100%)
+  var wobbleDepthAmt = 0.35;          // LFO depth as a fraction of the cutoff
   var attackAmt = 0;                  // re-attack strength 0..1 (slider %); 1 = previous strong attack, 0 = no accent (default)
   var sustainReleaseMs = 20;          // release tail after pad-up / note-off, ms (slider 0..2000). Default 20ms: stops almost immediately
   var padTextOn = false;              // text overlays on the pad (off by default)
@@ -859,8 +785,8 @@
 
 
   // Octaver levels. The octave voices run in parallel AFTER the
-  // distortion (see ensureAudio): summed into the waveshaper at the
-  // default 100% drive they were squashed by the tanh saturation, the
+  // distortion (see ensureAudio): summed into the waveshaper at
+  // full (100%) drive they were squashed by the tanh saturation, the
   // sine sub (already at -1 octave) was ducked to compensate, and the
   // +1 octave saw was far below the main tone's own harmonics — so
   // toggling the octaver changed the RMS by under 1dB and sounded like
@@ -914,7 +840,7 @@
     // amount can glide without swapping curves (no clicks). With
     // pre-gain = driveK / 3.6 the transfer is tanh(driveK * x).
     // A makeup gain after the shaper, referenced to driveK = 2.4, keeps
-    // the level from jumping as the drive rises (at the default 100%
+    // the level from jumping as the drive rises (at 100%
     // drive, driveK = 12, the makeup is ~0.57 and tanh bounds the
     // output), and a parallel dry path crossfades for on/off. The master
     // compressor after this stage catches any remaining peaks.
@@ -980,7 +906,7 @@
     applyFreq();
   }
 
-  // Exponential (musical) curve: the initial cutoff (default 350Hz,
+  // Exponential (musical) curve: the initial cutoff (default 222Hz,
   // adjustable 60..2000Hz) at the touch origin, opening to the full
   // 6.5kHz once the finger has slid far enough. Raising the initial
   // value still leaves room to open further by sliding.
@@ -1261,8 +1187,8 @@
   // Sliding this fraction of the pad's short side away from the touch
   // origin opens the filter fully at 100% sensitivity; further sliding
   // is clamped. The "スライドの効き" slider scales the distance ->
-  // opening mapping: at the default 60% the same slide opens the
-  // filter only 60% as much (full opening needs ~1.7x the distance),
+  // opening mapping: at the default 35% the same slide opens the
+  // filter only 35% as much (full opening needs ~2.9x the distance),
   // at 200% it opens twice as fast. The demo phrase sets its opening
   // directly, so its sound and glow travel are unchanged by the slider.
   var FILTER_FULL_DIST = 0.40;
@@ -1320,6 +1246,12 @@
   }
   pad.addEventListener("pointerdown", function(e){
     e.preventDefault();
+    // A double-tap-and-hold must not stack the previous tap's fading
+    // glow under the new one, nor leave a text selection behind:
+    // either can surface as a square material over the pad on iOS.
+    var fading = pad.querySelectorAll(".finger-glow.fading");
+    for (var fi = 0; fi < fading.length; fi++) fading[fi].parentNode.removeChild(fading[fi]);
+    if (window.getSelection) window.getSelection().removeAllRanges();
     stopDemo();
     ensureAudio();
     pad.setPointerCapture(e.pointerId);
@@ -1360,6 +1292,16 @@
   pad.addEventListener("pointerup", padRelease);
   pad.addEventListener("pointercancel", padRelease);
   pad.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  // Disarm the browser's own double-tap-and-hold gestures on the pad
+  // (smart zoom, text-selection callout, drag preview): canceling
+  // touchstart/touchmove stops them starting, while pointer events
+  // above still fire normally for playing. Non-passive so the
+  // preventDefault actually takes effect.
+  ["touchstart", "touchmove"].forEach(function(type){
+    pad.addEventListener(type, function(e){ e.preventDefault(); }, { passive: false });
+  });
+  pad.addEventListener("dragstart", function(e){ e.preventDefault(); });
+  pad.addEventListener("selectstart", function(e){ e.preventDefault(); });
 
   /* ================= wobble on/off ================= */
   var wobbleBtn = document.getElementById("wobble-btn");
@@ -1367,9 +1309,6 @@
     wobbleOn = on;
     wobbleBtn.textContent = on ? "うねり: オン" : "うねり: オフ";
     wobbleBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    document.getElementById("pad-center-sub").innerHTML = on
-      ? "鍵盤で音程を決めて、指で押さえてください<br>どこを触れても同じ音から始まり、触れた位置から離れるほどフィルターが開きます"
-      : "鍵盤で音程を決めて、指で押さえてください<br>どこを触れても同じ音から始まり、離れるほど開きます ／ うねりはオフ";
     applyPad(false);   // depth glides to 0 (off) or back to full (on)
   }
   wobbleBtn.addEventListener("click", function(){
@@ -1423,7 +1362,7 @@
     });
   }
   // initial-cutoff slider is logarithmic: 0..1000 -> 60..2000Hz
-  // (default position 503 = 350Hz).
+  // (default position 373 = 222Hz).
   // applyPad refreshes the readout and, while touching at the origin,
   // the sounding filter, so the change is heard and seen immediately.
   function initialCutoffFromSlider(v){
@@ -1487,7 +1426,7 @@
     if (padOnly) return;
     padOnly = true;
     document.body.classList.add("pad-only");
-    padFullBtn.textContent = "□";
+    padFullBtn.textContent = "・";
     padFullBtn.setAttribute("aria-label", "全体表示を終了");
     requestAnimationFrame(function(){ refreshGlowPositions(); });
     resumeAudio();
@@ -1507,7 +1446,7 @@
     if (!padOnly) return;
     padOnly = false;
     document.body.classList.remove("pad-only");
-    padFullBtn.textContent = "□";
+    padFullBtn.textContent = "・";
     padFullBtn.setAttribute("aria-label", "パッド全体表示");
     requestAnimationFrame(function(){ refreshGlowPositions(); });
     resumeAudio();
@@ -1846,76 +1785,14 @@
   function isBlePickerStage(stage){
     return !!stage && stage.indexOf("デバイス選択") >= 0;
   }
-  // Log-summary line for a stopped stage; picker-stage stops also
-  // carry the iTar guidance so the verdict explains what to do next.
-  function bleStoppedSummary(prefix, stage){
-    return prefix + "【" + stage + "】" +
-      (isBlePickerStage(stage) ? "\n" + BLE_PICKER_GUIDANCE : "");
-  }
   // requestDevice rejects with NotFoundError (Chrome/Bluefy) or
   // AbortError when the user dismisses the picker without choosing.
   function isBlePickerCancel(err, stage){
     return isBlePickerStage(stage) && !!err &&
       (err.name === "NotFoundError" || err.name === "AbortError");
   }
-  var bleTestMode = false;            // current attempt is the GATT-only test
-  var bleFirstPacketLogged = false;   // per connection attempt
   var bleStageText = "", bleStageStartedAt = 0, bleElapsedShown = -1;
 
-  /* ---- connection log (diagnostics: copyable, timestamped) ---- */
-  var bleLogLines = [];
-  function bleLogTime(){
-    var d = new Date();
-    function p(n, w){ var s = String(n); while (s.length < w) s = "0" + s; return s; }
-    return p(d.getHours(), 2) + ":" + p(d.getMinutes(), 2) + ":" +
-           p(d.getSeconds(), 2) + "." + p(d.getMilliseconds(), 3);
-  }
-  function bleLog(msg){
-    bleLogLines.push("[" + bleLogTime() + "] " + msg);
-    if (bleLogLines.length > 400) bleLogLines.shift();
-    var el = document.getElementById("ble-log");
-    if (el){
-      // Timeout / failure lines are highlighted so the stage where it
-      // stopped is obvious at a glance; the plain text (for copying)
-      // is unchanged.
-      el.innerHTML = bleLogLines.map(function(line){
-        var esc = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        if (/★★★|タイムアウト|接続失敗|接続テスト失敗/.test(line))
-          return '<span class="ble-log-alert">' + esc + "</span>";
-        return esc;
-      }).join("\n");
-      el.scrollTop = el.scrollHeight;
-    }
-  }
-  // One-line verdict pinned above the log: current stage while
-  // connecting, then exactly which stage timed out / failed.
-  function setBleLogSummary(text, kind){
-    var el = document.getElementById("ble-log-summary");
-    if (!el) return;
-    el.hidden = !text;
-    el.textContent = text || "";
-    el.classList.toggle("alert", kind === "alert");
-    el.classList.toggle("ok", kind === "ok");
-  }
-  function setBleLogOpen(open){
-    var panel = document.getElementById("ble-log-panel");
-    var btn = document.getElementById("ble-log-btn");
-    panel.hidden = !open;
-    btn.textContent = open ? "接続ログを隠す" : "接続ログを表示";
-    btn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open){
-      var el = document.getElementById("ble-log");
-      el.scrollTop = el.scrollHeight;
-      // On narrow screens the side column scrolls internally; bring
-      // the freshly opened log into view so the verdict is visible.
-      try { panel.scrollIntoView({ block: "nearest" }); } catch (e) {}
-    }
-  }
-  function bleModeLabel(acceptAll){
-    return acceptAll
-      ? "すべてのデバイスから選ぶ（acceptAllDevices + optionalServices）"
-      : "MIDIサービスで絞り込む（filters: services）";
-  }
   function syncBleModeButtons(){
     var all = document.getElementById("ble-mode-all");
     var filter = document.getElementById("ble-mode-filter");
@@ -1924,33 +1801,10 @@
     filter.classList.toggle("active", !bleModeAcceptAll);
     filter.setAttribute("aria-pressed", !bleModeAcceptAll ? "true" : "false");
   }
-  function setBleMode(acceptAll, silent){
+  function setBleMode(acceptAll){
     bleModeAcceptAll = acceptAll;
     syncBleModeButtons();
-    if (!silent) bleLog("接続方式を切り替えました: " + bleModeLabel(acceptAll));
   }
-  function initBleLog(){
-    bleLog("版: " + BLE_VERSION);
-    bleLog("userAgent: " + (navigator.userAgent || "(不明)"));
-    bleLog("navigator.bluetooth: " + (navigator.bluetooth ? "あり" : "なし") +
-      " / requestDevice: " +
-      (navigator.bluetooth && navigator.bluetooth.requestDevice ? "あり" : "なし"));
-    bleLog("secureContext: " + (window.isSecureContext ? "true" : "false") +
-      " / protocol: " + window.location.protocol);
-    bleLog("接続方式の初期値: " + bleModeLabel(bleModeAcceptAll) +
-      "（iOS/Bluefyでも初期値。デバイス選択のタイムアウトは10分）");
-  }
-  // Uncaught errors also land in the log: on the real device they are
-  // otherwise invisible, and a throw mid-connection looks like a hang.
-  window.addEventListener("error", function(e){
-    bleLog("ページエラー: " + (e && e.message ? e.message : "不明"));
-  });
-  window.addEventListener("unhandledrejection", function(e){
-    var r = e && e.reason;
-    bleLog("未処理のPromise拒否: " +
-      (r && r.name ? r.name + ": " : "") + (r && r.message ? r.message : String(r)));
-  });
-
   // BLE-MIDI packet: [header][timestamp][status?][data...] repeated,
   // running status allowed (status byte omitted after a timestamp).
   function parseBleMidi(bytes){
@@ -1985,11 +1839,9 @@
     var main = document.getElementById("ble-btn");
     var all = document.getElementById("ble-all-btn");
     var re = document.getElementById("ble-reconnect-btn");
-    var test = document.getElementById("ble-test-btn");
     main.disabled = bleConnecting;
     all.disabled = bleConnecting;
     re.disabled = bleConnecting;
-    if (test) test.disabled = bleConnecting;
     main.classList.toggle("connected", bleConnected);
     // Offer one-tap reconnect to the already-chosen keyboard after a
     // disconnect or a failed attempt (no device picker needed).
@@ -2012,7 +1864,6 @@
     // proves the page itself is alive while a stage is pending.
     setPill("pill-ble", "warn", "Bluetooth MIDI：" + stage + "…");
     connMsg("接続中（" + stage + "）：" + text + "（0秒）", "busy");
-    setBleLogSummary("現在の段階: 【" + stage + "】");
   }
 
   function bleDelay(ms){
@@ -2075,14 +1926,9 @@
         return;
       }
       var stage = bleStage || "接続";
-      bleLog("★★★ タイムアウトした段階: 【" + stage + "】（" +
-        Math.round((now - bleStageStartedAt) / 1000) +
-        "秒応答なし。ウォッチドッグが再試行可能な状態に戻しました）★★★");
-      setBleLogSummary(bleStoppedSummary("★ タイムアウトした段階: ", stage), "alert");
       bleAttempt++;               // invalidate the hung chain
       bleConnecting = false;
       bleConnected = false;
-      bleTestMode = false;
       stopBleWatchdog(attempt);
       setPill("pill-ble", "warn", "Bluetooth MIDI：接続タイムアウト");
       connMsg("★タイムアウトした段階【" + stage + "】で止まりました。" +
@@ -2092,29 +1938,25 @@
           : "キーボードがiPadの「設定 > Bluetooth」で接続済みに" +
             "なっていたり、他の音楽アプリや別の機器に接続されていたりすると、" +
             "ここで止まることがあります。設定側で切断し、他のアプリを閉じて、" +
-            "キーボードをペアリングモードにしてから再試行してください。") +
-        "下の接続ログをコピーして送ると、止まった段階を特定できます。", "error");
+            "キーボードをペアリングモードにしてから再試行してください。"), "error");
       if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected){
         bleSuppressDisconnectUntil = Date.now() + 3000;
         try { bleDevice.gatt.disconnect(); } catch (e) {}
       }
       updateBleButtons();
-      setBleLogOpen(true);        // show the log so it can be copied
     }, 200);
   }
 
   // Retry a GATT operation up to 3 attempts total with short gaps;
   // service/characteristic discovery and notification start are
   // flaky right after connecting through iOS wrappers.
-  function retryBle(attempt, label, fn){
+  function retryBle(attempt, fn){
     var tries = 0;
     function run(){
       assertBleAttempt(attempt);
       tries++;
       return Promise.resolve().then(fn).catch(function(err){
         if (attempt !== bleAttempt || tries >= 3) throw err;
-        bleLog(label + ": 試行" + tries + "回目が失敗（" +
-          bleErrorText(err) + "）、再試行します");
         return bleDelay(tries === 1 ? 400 : 800).then(run);
       });
     }
@@ -2164,7 +2006,6 @@
     device.addEventListener("gattserverdisconnected", function(){
       var wasConnected = bleConnected;
       bleConnected = false;
-      bleLog("gattserverdisconnected: 「" + (device.name || "不明") + "」が切断されました");
       if (Date.now() < bleSuppressDisconnectUntil){
         // We disconnected on purpose while cleaning up a failed attempt;
         // keep the failure message that is already on screen.
@@ -2191,13 +2032,8 @@
   // and matching the UUID case-insensitively.
   function getBleService(server){
     return server.getPrimaryService(BLE_SERVICE).catch(function(firstErr){
-      bleLog("getPrimaryService(MIDI) が失敗（" + bleErrorText(firstErr) +
-        "）、サービス一覧から探します");
       if (!server.getPrimaryServices) throw firstErr;
       return server.getPrimaryServices().then(function(services){
-        bleLog("見つかったサービス: " + (services.length
-          ? services.map(function(s){ return String(s.uuid); }).join(", ")
-          : "（なし）"));
         for (var i = 0; i < services.length; i++){
           if (String(services[i].uuid).toLowerCase() === BLE_SERVICE) return services[i];
         }
@@ -2210,13 +2046,8 @@
   }
   function getBleCharacteristic(service){
     return service.getCharacteristic(BLE_CHAR).catch(function(firstErr){
-      bleLog("getCharacteristic(MIDI) が失敗（" + bleErrorText(firstErr) +
-        "）、キャラクタリスティック一覧から探します");
       if (!service.getCharacteristics) throw firstErr;
       return service.getCharacteristics().then(function(chars){
-        bleLog("見つかったキャラクタリスティック: " + (chars.length
-          ? chars.map(function(c){ return String(c.uuid); }).join(", ")
-          : "（なし）"));
         for (var i = 0; i < chars.length; i++){
           if (String(chars[i].uuid).toLowerCase() === BLE_CHAR) return chars[i];
         }
@@ -2227,31 +2058,24 @@
     });
   }
 
-  function bleUnsupported(actionLabel){
-    bleLog(actionLabel + ": navigator.bluetooth がないため実行できません" +
-      "（secureContext=" + (window.isSecureContext ? "true" : "false") + "）");
+  function bleUnsupported(){
     setPill("pill-ble", "warn", "Bluetooth MIDI：非対応ブラウザ");
     connMsg("このブラウザはWeb Bluetoothに非対応です。iPadのSafari／Chromeでは使えません（WebKitの制限）。iPadではMIDIWeb Browserでこのページを開いて「🎹 Web MIDI接続」を使うのがおすすめです（BluefyのBluetooth直接接続は代替手段です）。PC／AndroidではChromeで使えます。", "error");
-    setBleLogOpen(true);
   }
   function safeEnsureAudio(){
     // Audio unlock must never break the connection chain: a throw here
     // would leave the UI in "connecting" until the watchdog fires.
     try { ensureAudio(); }
-    catch (e){ bleLog("オーディオ初期化で例外（接続は続行します）: " + bleErrorText(e)); }
+    catch (e){ /* keep connecting */ }
   }
-  // Device picker shared by the normal connection and the GATT-only
-  // test. Called synchronously from the tap handler so the user
-  // gesture is spent on requestDevice itself.
+  // Device picker. Called synchronously from the tap handler so the
+  // user gesture is spent on requestDevice itself.
   function blePickDevice(acceptAll, stage){
     bleStageMsg(stage,
       acceptAll
         ? "すべてのデバイスの一覧からMIDIキーボードを選んでください…"
         : "Bluetooth MIDIデバイスを検索しています…一覧からキーボードを選んでください。",
       BLE_PICKER_TIMEOUT_MS);
-    bleLog("requestDevice を呼び出します: " + (acceptAll
-      ? "{ acceptAllDevices: true, optionalServices: [MIDI " + BLE_SERVICE + "] }"
-      : "{ filters: [{ services: [MIDI " + BLE_SERVICE + "] }], optionalServices: [MIDI] }"));
     var p;
     try {
       p = navigator.bluetooth.requestDevice(
@@ -2260,7 +2084,6 @@
           : { filters: [{ services: [BLE_SERVICE] }], optionalServices: [BLE_SERVICE] }
       );
     } catch (syncErr) {
-      bleLog("requestDevice が同期的に例外を投げました: " + bleErrorText(syncErr));
       p = Promise.reject(syncErr);
     }
     // The picker itself also times out, but only after 10 minutes
@@ -2269,15 +2092,13 @@
     // once the picker closes. A device picked after the timeout is
     // ignored, not connected.
     return withBleTimeout(p, stage, function(device){
-      bleLog("タイムアウト後にデバイスが選択されましたが無視します: 「" +
-        ((device && device.name) || "不明") + "」");
       if (device && device.gatt && device.gatt.connected){
         bleSuppressDisconnectUntil = Date.now() + 3000;
         try { device.gatt.disconnect(); } catch (e) {}
       }
     }, BLE_PICKER_TIMEOUT_MS);
   }
-  // GATT connection shared by the normal connection and the test.
+  // GATT connection.
   // On the real device this is the stage that times out after device
   // selection, so a hung/failed gatt.connect() is retried automatically
   // with the same device object (up to 2 retries, 8s per try): a
@@ -2292,16 +2113,10 @@
     function tryConnect(tryNo){
       assertBleAttempt(attempt);
       var connectedBefore = !!(device.gatt && device.gatt.connected);
-      bleLog("gatt.connect 前の状態: device.gatt.connected=" + connectedBefore +
-        "（試行" + tryNo + "/" + BLE_GATT_MAX_TRIES + "）");
       if (connectedBefore){
-        bleLog("gatt は既に接続済みのため gatt.connect() を省略します");
         return Promise.resolve(device.gatt);
       }
       bleStageDeadline = Date.now() + BLE_GATT_TRY_TIMEOUT_MS + 1500;
-      bleLog("gatt.connect() 開始: 「" + (device.name || "デバイス") +
-        "」（試行" + tryNo + "/" + BLE_GATT_MAX_TRIES + "、" +
-        (BLE_GATT_TRY_TIMEOUT_MS / 1000) + "秒でタイムアウト）");
       var connectPromise;
       try {
         connectPromise = device.gatt.connect();
@@ -2311,16 +2126,11 @@
       return withBleTimeout(connectPromise, stage, function(server){
         // Connected only after this try already timed out: undo it so
         // the retry (or the next attempt) starts clean.
-        bleLog("タイムアウト後に gatt.connect() が成功しましたが切断します");
         bleSuppressDisconnectUntil = Date.now() + 3000;
         try { if (server && server.disconnect) server.disconnect(); } catch (e) {}
       }, BLE_GATT_TRY_TIMEOUT_MS).catch(function(err){
         if (attempt !== bleAttempt) throw err;
-        bleLog("gatt.connect() 試行" + tryNo + "が失敗: " + bleErrorText(err) +
-          " / device.gatt.connected=" + !!(device.gatt && device.gatt.connected));
         if (tryNo >= BLE_GATT_MAX_TRIES) throw err;
-        bleLog("gatt.connect() を自動リトライします（" + tryNo +
-          "回目/最大2回）: 一度切断して1秒待ちます");
         bleStageText = "「" + (device.name || "デバイス") +
           "」へ接続しています…（自動リトライ" + tryNo + "回目）";
         bleStageDeadline = Date.now() + 3000;
@@ -2341,7 +2151,6 @@
         }
         assertBleAttempt(attempt);
       }
-      bleLog("gatt.connect() 成功: 「" + (device.name || "デバイス") + "」");
       return server;
     });
   }
@@ -2349,24 +2158,20 @@
   function connectBle(opts){
     opts = opts || {};
     if (bleConnecting){
-      bleLog("接続開始: 既に接続処理中のため無視しました");
       return;
     }
     if (bleConnected && bleDevice){
-      bleLog("接続開始: 既に「" + (bleDevice.name || "デバイス") + "」に接続済みです");
       connMsg("Bluetooth MIDI接続済み：「" + (bleDevice.name || "デバイス") +
         "」。別のキーボードに変える場合は、キーボード側で切断してから接続し直してください。");
       return;
     }
     if (!navigator.bluetooth || !navigator.bluetooth.requestDevice){
-      bleUnsupported("接続開始");
+      bleUnsupported();
       return;
     }
 
     var attempt = ++bleAttempt;
     bleConnecting = true;
-    bleTestMode = false;
-    bleFirstPacketLogged = false;
     updateBleButtons();
     startBleWatchdog(attempt);
 
@@ -2375,12 +2180,9 @@
     var acceptAll = (opts.acceptAll !== undefined) ? !!opts.acceptAll : bleModeAcceptAll;
     var requestPromise;
     if (opts.reuseDevice && bleDevice){
-      bleLog("接続開始: 選択済みデバイス「" + (bleDevice.name || "不明") +
-        "」へ再接続します（デバイス選択なし）");
       bleStageMsg("デバイスへの接続", "「" + (bleDevice.name || "選択したキーボード") + "」へ再接続しています…");
       requestPromise = Promise.resolve(bleDevice);
     } else {
-      bleLog("接続開始: 方式=" + bleModeLabel(acceptAll));
       requestPromise = blePickDevice(acceptAll, "デバイス選択");
     }
     safeEnsureAudio();
@@ -2388,19 +2190,11 @@
     requestPromise.then(function(device){
       if (attempt !== bleAttempt){
         // Picked after the watchdog already gave up: ignore it.
-        bleLog("デバイス選択結果を無視しました（古い接続試行）: 「" +
-          ((device && device.name) || "不明") + "」");
         if (device && device.gatt && device.gatt.connected){
           bleSuppressDisconnectUntil = Date.now() + 3000;
           try { device.gatt.disconnect(); } catch (e) {}
         }
         assertBleAttempt(attempt);
-      }
-      if (!opts.reuseDevice){
-        bleLog("デバイス選択成功: name=「" + (device.name || "(名前なし)") +
-          "」 id=" + (device.id || "(なし)") +
-          " / 選択直後の device.gatt.connected=" +
-          !!(device.gatt && device.gatt.connected));
       }
       bleDevice = device;
       attachBleDisconnectListener(device);
@@ -2414,52 +2208,33 @@
         assertBleAttempt(attempt);
       }
       bleStageMsg("MIDIサービスの確認", "MIDIサービスを確認しています…");
-      bleLog("MIDIサービス取得開始: getPrimaryService(" + BLE_SERVICE + ")");
       // Settle briefly after gatt.connect(): service discovery right
       // after connecting is unstable through iOS wrappers. The wait
       // also lets the stage message paint before the next await.
       return bleDelay(300).then(function(){
         assertBleAttempt(attempt);
         return withBleTimeout(
-          retryBle(attempt, "MIDIサービス取得", function(){ return getBleService(server); }),
+          retryBle(attempt, function(){ return getBleService(server); }),
           "MIDIサービスの確認");
       });
     }).then(function(service){
       assertBleAttempt(attempt);
-      bleLog("MIDIサービス取得成功: uuid=" + String(service.uuid));
       bleStageMsg("MIDIキャラクタリスティックの確認", "MIDIキャラクタリスティックを確認しています…");
-      bleLog("MIDIキャラクタリスティック取得開始: getCharacteristic(" + BLE_CHAR + ")");
       return blePaint().then(function(){
         assertBleAttempt(attempt);
         return withBleTimeout(
-          retryBle(attempt, "MIDIキャラクタリスティック取得", function(){ return getBleCharacteristic(service); }),
+          retryBle(attempt, function(){ return getBleCharacteristic(service); }),
           "MIDIキャラクタリスティックの確認");
       });
     }).then(function(ch){
       assertBleAttempt(attempt);
-      var props = ch.properties || {};
-      bleLog("MIDIキャラクタリスティック取得成功: uuid=" + String(ch.uuid) +
-        " notify=" + !!props.notify + " indicate=" + !!props.indicate +
-        " read=" + !!props.read + " write=" + !!props.write +
-        " writeWithoutResponse=" + !!props.writeWithoutResponse);
       bleStageMsg("通知の開始", "通知（MIDI受信）を開始しています…");
-      bleLog("startNotifications() 開始");
       // Listen before subscribing so no early packet is missed.
       if (!bleCharWithListener || !bleCharWithListener.has(ch)){
         ch.addEventListener("characteristicvaluechanged", function(ev){
           var v = ev.target.value;
           if (!v) return;
           var bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
-          if (!bleFirstPacketLogged){
-            bleFirstPacketLogged = true;
-            var hex = [];
-            for (var bi = 0; bi < bytes.length; bi++){
-              var h = bytes[bi].toString(16);
-              hex.push(h.length < 2 ? "0" + h : h);
-            }
-            bleLog("最初のMIDIパケット受信: " + hex.join(" ") +
-              "（" + bytes.length + "バイト）");
-          }
           parseBleMidi(bytes);
         });
         if (bleCharWithListener) bleCharWithListener.add(ch);
@@ -2467,15 +2242,11 @@
       return blePaint().then(function(){
         assertBleAttempt(attempt);
         return withBleTimeout(
-          retryBle(attempt, "startNotifications", function(){ return ch.startNotifications(); }),
+          retryBle(attempt, function(){ return ch.startNotifications(); }),
           "通知の開始");
       });
     }).then(function(){
       if (attempt !== bleAttempt) return;
-      bleLog("startNotifications() 成功");
-      bleLog("接続完了: 「" + (bleDevice.name || "デバイス") +
-        "」。鍵盤を押すと最初のMIDIパケットがログに記録されます");
-      setBleLogSummary("接続完了: 「" + (bleDevice.name || "デバイス") + "」", "ok");
       stopBleWatchdog(attempt);
       bleConnected = true;
       bleRunningStatus = 0;
@@ -2484,30 +2255,14 @@
         "」。鍵盤を押して音程をセットし、タッチパッドに触れると鳴ります。鍵盤を押すと受信した音程が表示されます。");
     }).catch(function(err){
       if (attempt !== bleAttempt){
-        bleLog("古い接続試行の失敗を無視しました: " + bleErrorText(err));
         return;
       }
       stopBleWatchdog(attempt);
       bleConnected = false;
       var stage = (err && err.bleStage) || bleStage || "接続";
       var pickerCancel = isBlePickerCancel(err, stage);
-      if (pickerCancel){
-        // The user dismissed the picker: not a failure. Log it as a
-        // cancellation and return to a retryable state.
-        bleLog("デバイス選択がキャンセルされました（機器が選ばれませんでした）: " +
-          bleErrorText(err) + "。再試行できます");
-        setBleLogSummary("デバイス選択がキャンセルされました\n" +
-          BLE_PICKER_GUIDANCE, "alert");
-      } else if (err && err.name === "TimeoutError"){
-        bleLog("★★★ タイムアウトした段階: 【" + stage + "】 エラー=" +
-          bleErrorText(err) + " ★★★");
-        setBleLogSummary(bleStoppedSummary("★ タイムアウトした段階: ", stage), "alert");
-      } else {
-        bleLog("★★★ 接続失敗した段階: 【" + stage + "】 エラー=" +
-          bleErrorText(err) + " ★★★");
-        setBleLogSummary(bleStoppedSummary("★ 接続失敗した段階: ", stage), "alert");
-      }
-      setBleLogOpen(true);        // show the log so it can be copied
+      // pickerCancel: the user dismissed the picker — not a failure,
+      // just return to a retryable state.
       if (pickerCancel){
         setPill("pill-ble", "warn", "Bluetooth MIDI：未接続");
         connMsg("デバイス選択がキャンセルされました（機器が選ばれませんでした）。" +
@@ -2550,130 +2305,15 @@
     });
   }
 
-  // GATT-only connection test: requestDevice + gatt.connect, then
-  // disconnect immediately. Splits "GATT connection itself is stuck"
-  // from "service/characteristic/notification stage is stuck".
-  function testBleConnection(){
-    if (bleConnecting){
-      bleLog("接続テスト開始: 既に接続処理中のため無視しました");
-      return;
-    }
-    if (bleConnected && bleDevice){
-      bleLog("接続テスト開始: 既に「" + (bleDevice.name || "デバイス") +
-        "」に接続済みのためテストは不要です");
-      connMsg("Bluetooth MIDI接続済み：「" + (bleDevice.name || "デバイス") +
-        "」。接続テストは未接続のときに行ってください。");
-      return;
-    }
-    if (!navigator.bluetooth || !navigator.bluetooth.requestDevice){
-      bleUnsupported("接続テスト開始");
-      return;
-    }
-    var attempt = ++bleAttempt;
-    bleConnecting = true;
-    bleTestMode = true;
-    updateBleButtons();
-    startBleWatchdog(attempt);
-    bleLog("接続テスト開始: requestDevice + gatt.connect のみ（成功したらすぐ切断）方式=" +
-      bleModeLabel(bleModeAcceptAll));
-    var requestPromise = blePickDevice(bleModeAcceptAll, "接続テスト：デバイス選択");
-    safeEnsureAudio();
-    requestPromise.then(function(device){
-      if (attempt !== bleAttempt){
-        bleLog("接続テスト: デバイス選択結果を無視しました（古い試行）: 「" +
-          ((device && device.name) || "不明") + "」");
-        assertBleAttempt(attempt);
-      }
-      bleLog("接続テスト: デバイス選択成功: name=「" + (device.name || "(名前なし)") +
-        "」 id=" + (device.id || "(なし)") +
-        " / 選択直後の device.gatt.connected=" +
-        !!(device.gatt && device.gatt.connected));
-      bleDevice = device;
-      attachBleDisconnectListener(device);
-      return bleConnectGatt(attempt, device, "接続テスト：デバイスへの接続");
-    }).then(function(server){
-      if (attempt !== bleAttempt) return;
-      stopBleWatchdog(attempt);
-      bleLog("接続テスト成功: 「" + (bleDevice.name || "デバイス") +
-        "」へのGATT接続自体は問題ありません。すぐに切断します");
-      setBleLogSummary("接続テスト成功: 「" + (bleDevice.name || "デバイス") +
-        "」（GATT接続は正常）", "ok");
-      setPill("pill-ble", "warn", "Bluetooth MIDI：接続テスト成功");
-      connMsg("接続テスト成功：「" + (bleDevice.name || "デバイス") +
-        "」へのGATT接続自体は問題ありません。すぐに切断しました。" +
-        "通常接続が止まる場合は、MIDIサービスの取得以降の問題です。" +
-        "「Bluetooth直接接続」で本接続を試してください。");
-      bleSuppressDisconnectUntil = Date.now() + 3000;
-      try { if (server && server.disconnect) server.disconnect(); } catch (e) {}
-      setBleLogOpen(true);
-    }).catch(function(err){
-      if (attempt !== bleAttempt){
-        bleLog("接続テスト: 古い試行の失敗を無視しました: " + bleErrorText(err));
-        return;
-      }
-      stopBleWatchdog(attempt);
-      var stage = (err && err.bleStage) || bleStage || "接続テスト";
-      var pickerCancel = isBlePickerCancel(err, stage);
-      if (pickerCancel){
-        bleLog("接続テスト: デバイス選択がキャンセルされました" +
-          "（機器が選ばれませんでした）: " + bleErrorText(err) +
-          "。再試行できます");
-        setBleLogSummary("接続テスト: デバイス選択がキャンセルされました\n" +
-          BLE_PICKER_GUIDANCE, "alert");
-      } else if (err && err.name === "TimeoutError"){
-        bleLog("★★★ 接続テストでタイムアウトした段階: 【" + stage + "】 エラー=" +
-          bleErrorText(err) + " ★★★");
-        setBleLogSummary(bleStoppedSummary("★ 接続テストでタイムアウトした段階: ", stage), "alert");
-      } else {
-        bleLog("★★★ 接続テスト失敗した段階: 【" + stage + "】 エラー=" +
-          bleErrorText(err) + " ★★★");
-        setBleLogSummary(bleStoppedSummary("★ 接続テスト失敗した段階: ", stage), "alert");
-      }
-      setPill("pill-ble", "warn", pickerCancel
-        ? "Bluetooth MIDI：未接続" : "Bluetooth MIDI：接続テスト失敗");
-      connMsg(pickerCancel
-        ? "接続テスト: デバイス選択がキャンセルされました（機器が選ばれませんでした）。" +
-          BLE_PICKER_GUIDANCE
-        : "接続テスト失敗（止まった段階【" + stage + "】／" +
-          bleErrorText(err) + "）。" +
-          (stage.indexOf("デバイスへの接続") >= 0
-            ? "GATT接続自体で止まっています。キーボードがiPadの「設定 > Bluetooth」で接続済みになっていたり、他の音楽アプリや別の機器に接続されていたりしないか確認し、設定側で切断してペアリングモードにしてから再試行してください。"
-            : isBlePickerStage(stage)
-              ? BLE_PICKER_GUIDANCE
-              : "接続方式を切り替えて試してみてください。") +
-          "下の接続ログをコピーして送ると、止まった段階を特定できます。", "error");
-      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected){
-        bleSuppressDisconnectUntil = Date.now() + 3000;
-        try { bleDevice.gatt.disconnect(); } catch (e) {}
-      }
-      setBleLogOpen(true);
-    }).then(function(){
-      stopBleWatchdog(attempt);
-      if (attempt !== bleAttempt) return;
-      bleConnecting = false;
-      bleTestMode = false;
-      updateBleButtons();
-    }, function(){
-      stopBleWatchdog(attempt);
-      if (attempt !== bleAttempt) return;
-      bleConnecting = false;
-      bleTestMode = false;
-      updateBleButtons();
-    });
-  }
-
   document.getElementById("ble-btn").addEventListener("click", function(){
     connectBle({});
   });
   document.getElementById("ble-all-btn").addEventListener("click", function(){
-    setBleMode(true, true);
+    setBleMode(true);
     connectBle({ acceptAll: true });
   });
   document.getElementById("ble-reconnect-btn").addEventListener("click", function(){
     connectBle({ reuseDevice: true });
-  });
-  document.getElementById("ble-test-btn").addEventListener("click", function(){
-    testBleConnection();
   });
   document.getElementById("ble-mode-all").addEventListener("click", function(){
     if (!bleModeAcceptAll) setBleMode(true);
@@ -2681,43 +2321,7 @@
   document.getElementById("ble-mode-filter").addEventListener("click", function(){
     if (bleModeAcceptAll) setBleMode(false);
   });
-  document.getElementById("ble-log-btn").addEventListener("click", function(){
-    setBleLogOpen(document.getElementById("ble-log-panel").hidden);
-  });
-  document.getElementById("ble-log-copy").addEventListener("click", function(){
-    var btn = document.getElementById("ble-log-copy");
-    var text = bleLogLines.join("\n");
-    function feedback(ok){
-      btn.textContent = ok ? "コピーしました" : "コピーできませんでした";
-      bleLog(ok ? "接続ログをコピーしました（" + bleLogLines.length + "行）"
-                : "接続ログのコピーに失敗しました（ログ部分を長押しで選択してコピーしてください）");
-      setTimeout(function(){ btn.textContent = "ログをコピー"; }, 1800);
-    }
-    function fallbackCopy(){
-      // Clipboard API is often unavailable in iOS wrappers: select the
-      // log text and use the legacy copy command instead.
-      var el = document.getElementById("ble-log");
-      try {
-        var range = document.createRange();
-        range.selectNodeContents(el);
-        var sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-        feedback(document.execCommand("copy"));
-      } catch (e) {
-        feedback(false);
-      }
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(function(){
-        feedback(true);
-      }, fallbackCopy);
-    } else {
-      fallbackCopy();
-    }
-  });
   syncBleModeButtons();
-  initBleLog();
   updateBleButtons();
 
   /* ================= init ================= */
@@ -2725,7 +2329,7 @@
   // first placement of the demo/space glow must not animate from the origin
   touchDot.style.transition = "none";
   refreshGlowPositions();
-  applyPad(false);   // readout starts at the closed value (350 Hz / 0%)
+  applyPad(false);   // readout starts at the closed value (222 Hz / 0%)
   requestAnimationFrame(function(){ touchDot.style.transition = ""; });
   refreshNoteDisplay();
   updateGate();
@@ -2734,24 +2338,16 @@
   document.addEventListener("dblclick", function(e){ e.preventDefault(); });
   // No iOS copy/callout menu from double-tapping or long-pressing the
   // pad (or any performance UI): suppress the context menu and text
-  // selection everywhere except inside the connection log, whose text
-  // must stay selectable/copyable. Buttons and sliders are unaffected:
-  // only the menu/selection defaults are prevented, not the taps.
-  function inBleLog(e){
-    return !!(e.target && e.target.closest && e.target.closest("#ble-log"));
-  }
-  document.addEventListener("contextmenu", function(e){
-    if (!inBleLog(e)) e.preventDefault();
-  });
-  document.addEventListener("selectstart", function(e){
-    if (!inBleLog(e)) e.preventDefault();
-  });
+  // selection everywhere. Buttons and sliders are unaffected: only
+  // the menu/selection defaults are prevented, not the taps.
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  document.addEventListener("selectstart", function(e){ e.preventDefault(); });
 })();
 </script>
 <script>
 (function(){
   "use strict";
-  /* PWA: install prompt (Windows Chrome/Edge, Android) + service worker.
+  /* PWA install flow for Windows Chrome/Edge and Android, plus service worker.
      Everything here is best-effort: on file://, in browsers without PWA
      support, or if registration fails, the app simply runs as a normal
      page. Nothing in the performance code depends on this script. */

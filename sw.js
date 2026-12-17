@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE_VERSION = "v1-2026-12-16-windows-install";
+var CACHE_VERSION = "v3-2026-12-18";
 var CACHE_NAME = "madness-midi-touch-pad-" + CACHE_VERSION;
 var CACHE_PREFIX = "madness-midi-touch-pad-";
 
