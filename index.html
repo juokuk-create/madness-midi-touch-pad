@@ -55,6 +55,7 @@
     display:flex; align-items:center; gap:10px; flex-wrap:wrap;
     padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel);
   }
+  .topbar[hidden]{ display:none; }
   .statuses{ display:flex; gap:8px; flex-wrap:wrap; flex:1; min-width:0; overflow:hidden; }
   .pill{
     display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700;
@@ -108,6 +109,30 @@
   .segmented button small{ display:block; font-size:10.5px; font-weight:700; opacity:.85; }
   .segmented button.active{ background:var(--acid); color:#141a05; }
   .mode-hint{ font-size:12.5px; color:var(--dim); line-height:1.55; margin-top:8px; }
+  /* performance-mode block: collapsible via the ▼ header button and
+     hidden at startup, so the connection area gets the space.
+     ▼ = press to open, ▲ = press to hide (same convention as the
+     effect-parameter panel's ▾/▴). */
+  .mode-toggle{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--panel2); color:var(--dim); border:1px solid var(--line);
+    border-radius:12px; padding:9px 14px; font-weight:900; font-size:13px; letter-spacing:.14em;
+  }
+  .mode-toggle:active{ transform:translateY(1px); }
+  .mode-toggle .mode-toggle-arrow{ font-size:12px; letter-spacing:0; color:var(--ink); }
+  .mode-body{ margin-top:10px; }
+  .mode-body[hidden]{ display:none; }
+  /* preset recall buttons: outside the collapsible performance-mode
+     block, directly above its ▼ toggle, so they stay visible and
+     reachable while the mode items are hidden */
+  .preset-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .preset-btn{
+    border-radius:12px; padding:10px 6px; font-weight:900; font-size:15px;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+    line-height:1.25;
+  }
+  .preset-btn:active{ transform:translateY(1px); }
+  .preset-btn[aria-pressed="true"]{ background:var(--acid); color:#141a05; border-color:var(--acid); }
   .wobble-btn{
     width:100%; margin-top:8px; border-radius:12px; padding:10px 12px;
     font-weight:900; font-size:15px; text-align:center;
@@ -370,6 +395,8 @@
     .note-label{ display:none; }
     .last-midi{ display:none; }
     .segmented button{ font-size:13px; padding:7px 2px; }
+    .preset-row{ gap:6px; margin-bottom:8px; }
+    .preset-btn{ font-size:13px; padding:7px 4px; min-height:36px; }
     .wobble-btn{ font-size:13px; padding:8px 6px; margin-top:6px; }
     .fx-grid{ gap:6px; margin-top:6px; }
     .fx-grid .wobble-btn{ font-size:12.5px; padding:8px 2px; }
@@ -424,6 +451,8 @@
        and the keyboard header */
     .side{ gap:7px 12px; padding:9px 12px; min-height:0; overflow-y:auto; }
     #ble-all-btn{ display:none; } /* the method switch above covers it */
+    .mode-toggle{ min-height:36px; padding:6px 12px; }
+    .mode-body{ margin-top:8px; }
     .segmented button{ min-height:36px; padding:5px 2px; }
     .wobble-btn{ min-height:34px; padding:5px 6px; }
     .fx-grid .wobble-btn{ min-height:34px; padding:4px 2px; line-height:1.15; }
@@ -443,19 +472,23 @@
 </head>
 <body class="pad-text-off">
 
-<div class="topbar">
-  <div class="statuses" aria-live="polite">
-    <span class="pill" id="pill-ble"><span class="dot"></span>Bluetooth MIDI</span>
-    <span class="pill" id="pill-midi"><span class="dot"></span>Web MIDI</span>
-    <span class="pill on" id="pill-fallback"><span class="dot"></span>画面鍵盤</span>
-  </div>
-  <button class="topbtn accent" id="demo-btn" type="button">▶ 試聴フレーズ</button>
+<!-- top bar: only the PWA install button remains, and the whole bar
+     stays hidden until the browser offers installation -->
+<div class="topbar" id="topbar" hidden>
   <button class="topbtn" id="install-btn" type="button" hidden>アプリをインストール</button>
-  <button class="topbtn" id="guide-btn" type="button">接続ガイド</button>
 </div>
 
 <div class="workspace">
   <aside class="side">
+    <div class="block-vol">
+      <div class="group-title">マスター音量</div>
+      <div class="vol-row">
+        <label for="volume">VOL</label>
+        <input type="range" id="volume" min="0" max="100" value="100" aria-label="マスター音量">
+        <span class="mono" id="vol-val" style="font-size:13px;color:var(--dim)">100</span>
+      </div>
+    </div>
+
     <div class="note-block">
       <div class="note-label">現在の音程</div>
       <div class="note-name" id="note-name">B♭2</div>
@@ -467,18 +500,27 @@
     </div>
 
     <div class="block-mode">
-      <div class="group-title">演奏モード</div>
-      <div class="segmented" role="group" aria-label="演奏モード">
-        <button type="button" id="mode-touch" class="active">タッチゲート<small>鍵盤で音程・画面タッチで発音</small></button>
-        <button type="button" id="mode-key" >鍵盤ゲート<small>鍵盤を押すとそのまま発音</small></button>
+      <div class="preset-row" role="group" aria-label="プリセット">
+        <button type="button" class="preset-btn" id="preset-madness" aria-pressed="true">Madness</button>
+        <button type="button" class="preset-btn" id="preset-digdown" aria-pressed="false">Dig Down</button>
       </div>
-      <button type="button" class="wobble-btn" id="wobble-btn" aria-pressed="false">うねり: オフ</button>
-      <div class="fx-grid">
-        <button type="button" class="wobble-btn" id="dist-btn" aria-pressed="false">ディストーション: オフ</button>
-        <button type="button" class="wobble-btn" id="oct-btn" aria-pressed="true">オクターバー: オン</button>
-        <button type="button" class="wobble-btn span2" id="pad-text-btn" aria-pressed="false">パッド文字: オフ</button>
+      <button type="button" class="mode-toggle" id="mode-toggle-btn" aria-expanded="false" aria-controls="mode-body">
+        <span>演奏モード</span>
+        <span class="mode-toggle-arrow" id="mode-toggle-arrow" aria-hidden="true">▼</span>
+      </button>
+      <div class="mode-body" id="mode-body" hidden>
+        <div class="segmented" role="group" aria-label="演奏モード">
+          <button type="button" id="mode-touch" class="active">タッチゲート<small>鍵盤で音程・画面タッチで発音</small></button>
+          <button type="button" id="mode-key" >鍵盤ゲート<small>鍵盤を押すとそのまま発音</small></button>
+        </div>
+        <button type="button" class="wobble-btn" id="wobble-btn" aria-pressed="false">うねり: オフ</button>
+        <div class="fx-grid">
+          <button type="button" class="wobble-btn" id="dist-btn" aria-pressed="false">ディストーション: オフ</button>
+          <button type="button" class="wobble-btn" id="oct-btn" aria-pressed="true">オクターバー: オン</button>
+          <button type="button" class="wobble-btn span2" id="pad-text-btn" aria-pressed="false">パッド文字: オフ</button>
+        </div>
+        <div class="mode-hint" id="mode-hint">鍵盤を押しても音は出ません。音程だけがセットされ、右のタッチパッドに触れている間だけ鳴ります。タッチしたまま鍵盤を押し替えると、音程はベンドせず即座に切り替わり、1音ごとにアタックが付きます（強さは「エフェクトのパラメーター調整」の「アタックの強さ」で変えられます）。</div>
       </div>
-      <div class="mode-hint" id="mode-hint">鍵盤を押しても音は出ません。音程だけがセットされ、右のタッチパッドに触れている間だけ鳴ります。タッチしたまま鍵盤を押し替えると、音程はベンドせず即座に切り替わり、1音ごとにアタックが付きます（強さは「エフェクトのパラメーター調整」の「アタックの強さ」で変えられます）。</div>
     </div>
 
     <div class="block-fxparams">
@@ -488,19 +530,19 @@
           <div class="fx-group-title">アタック</div>
           <div class="param-row">
             <label for="fx-attack">アタックの強さ</label>
-            <input type="range" id="fx-attack" min="0" max="100" step="1" value="0" aria-label="アタックの強さ">
-            <span class="param-val" id="fx-attack-val">0%</span>
+            <input type="range" id="fx-attack" min="0" max="100" step="1" value="10" aria-label="アタックの強さ">
+            <span class="param-val" id="fx-attack-val">10%</span>
           </div>
-          <p class="param-hint">音を切り替えたときの立ち上がりの強さです。小さいほど柔らかくなり、0%では音程だけが即座に切り替わって、音量・明るさのアクセントは付きません（初期値は0%です）。100%が以前の強いアタックです。</p>
+          <p class="param-hint">音を切り替えたときの立ち上がりの強さです。小さいほど柔らかくなり、0%では音程だけが即座に切り替わって、音量・明るさのアクセントは付きません（初期値は10%です）。100%が以前の強いアタックです。</p>
         </div>
         <div class="fx-group">
           <div class="fx-group-title">サスティン</div>
           <div class="param-row">
             <label for="fx-sustain">余韻の長さ</label>
-            <input type="range" id="fx-sustain" min="0" max="2000" step="10" value="20" aria-label="サスティン（指を離したときの余韻の長さ）">
-            <span class="param-val" id="fx-sustain-val">20ms</span>
+            <input type="range" id="fx-sustain" min="0" max="2000" step="10" value="90" aria-label="サスティン（指を離したときの余韻の長さ）">
+            <span class="param-val" id="fx-sustain-val">90ms</span>
           </div>
-          <p class="param-hint">パッドから指を離したとき／ノートオフしたときに、音が消えるまでの余韻の長さです（表示した時間ほどでほぼ消えます）。0msでは従来通り素早く消え、大きくするほど長く残ります。初期値は20msで、指を離すとほぼすぐに消えます。</p>
+          <p class="param-hint">パッドから指を離したとき／ノートオフしたときに、音が消えるまでの余韻の長さです（表示した時間ほどでほぼ消えます）。0msでは従来通り素早く消え、大きくするほど長く残ります。初期値は90msです。</p>
         </div>
         <div class="fx-group">
           <div class="fx-group-title">フィルター</div>
@@ -516,6 +558,12 @@
             <span class="param-val" id="fx-filter-sens-val">35%</span>
           </div>
           <p class="param-hint">タッチしてスライドしたとき、フィルターが開く速さです。小さいほど緩やかで、全開まで長くスライドする必要があります。大きいほど少しのスライドで素早く開きます。100%が従来の効きで、初期値は緩やかな35%です。演奏中に変えると、その場で開き具合に反映されます。</p>
+          <div class="param-row">
+            <label for="fx-resonance">レゾナンス</label>
+            <input type="range" id="fx-resonance" min="0" max="200" step="1" value="25" aria-label="フィルターのレゾナンス（カットオフ付近の強調）">
+            <span class="param-val" id="fx-resonance-val">25%</span>
+          </div>
+          <p class="param-hint">カットオフ付近の音の強調（クセの強さ）です。小さいほど素直で丸い音、大きいほどカットオフ付近が尖って、スライドやうねりの動きが際立ちます。100%が従来の音で、初期値は25%です。演奏中に変えると、その場で反映されます。上げすぎると鋭く大きな音になることがあります。</p>
         </div>
         <div class="fx-group">
           <div class="fx-group-title">ディストーション</div>
@@ -570,7 +618,7 @@
           <span>Web MIDI接続<small>iPadはMIDIWeb Browser／PC Chrome・Edge</small></span>
         </button>
       </div>
-      <p class="connect-note">iPadでは、<b>MIDIWeb Browser</b>でこのページを開いた場合に「🎹 Web MIDI接続」が使えます（Safari／Bluefyでは使えません）。手順は「接続ガイド」へ。</p>
+      <p class="connect-note">iPadでは、<b>MIDIWeb Browser</b>でこのページを開いた場合に「🎹 Web MIDI接続」が使えます（Safari／Bluefyでは使えません）。</p>
       <div class="ble-mode-label">Bluetooth接続方式（両方試せます）</div>
       <div class="ble-mode" role="group" aria-label="Bluetooth接続方式">
         <button type="button" id="ble-mode-all" aria-pressed="false">すべてのデバイスから選ぶ</button>
@@ -581,18 +629,10 @@
       <div class="conn-msg" id="conn-msg" aria-live="polite" style="margin-top:8px"></div>
       <div class="notice" style="margin-top:10px">
         <b>iPadではMIDIWeb Browserでこのページを開くのがおすすめです。</b>iPad標準のBluetooth MIDI接続を経由して「🎹 Web MIDI接続」が使えます（GarageBandでつながるキーボードなら、こちらでもつながるはずです）。
-        Safari／ChromeではWeb MIDIもWeb Bluetoothも使えません。Bluefyの「Bluetooth直接接続」は代替手段ですが、機器によってはデバイス選択後に接続が完了しない場合があります。詳しくは「接続ガイド」へ。
+        Safari／ChromeではWeb MIDIもWeb Bluetoothも使えません。Bluefyの「Bluetooth直接接続」は代替手段ですが、機器によってはデバイス選択後に接続が完了しない場合があります。
       </div>
     </div>
 
-    <div class="block-vol">
-      <div class="group-title">マスター音量</div>
-      <div class="vol-row">
-        <label for="volume">VOL</label>
-        <input type="range" id="volume" min="0" max="100" value="100" aria-label="マスター音量">
-        <span class="mono" id="vol-val" style="font-size:13px;color:var(--dim)">100</span>
-      </div>
-    </div>
   </aside>
 
   <div class="pad-wrap">
@@ -691,16 +731,18 @@
 
     <h3>音の操作</h3>
     <ul>
-      <li><b>フィルター</b>：パッドのどこを触れても、触れた瞬間は同じ音から始まります。その最初の閉じ具合（初期カットオフ、既定222Hz）は「エフェクトのパラメーター調整」の「最初の閉じ具合」スライダーで変えられます（小さいほどこもった音、大きいほど最初から開いた音）。触れた位置（原点）から指を離すほど（方向は問いません）フィルターがさらに開いて明るくなり、原点に戻していくと最初の閉じ具合に戻ります。開く速さは「スライドの効き」スライダーで調整でき、小さいほど緩やか（全開まで長くスライドが必要）、大きいほど素早く開きます（100%が従来の効き、初期値は緩やかな35%です）。指を離して触れ直すと、新しい位置が原点になります</li>
+      <li><b>マスター音量と演奏モードの表示</b>：「<b>マスター音量</b>」スライダーは設定パネルの一番上にあります。「<b>演奏モード</b>」の項目（タッチゲート／鍵盤ゲートの切り替え、うねり・ディストーション・オクターバー・パッド文字のオン／オフ）は、起動時は隠れています。「<b>演奏モード ▼</b>」ボタンを押すと開き、「<b>▲</b>」を押すとまた隠れます。隠れている間も、設定した内容はそのまま有効です</li>
+      <li><b>プリセット</b>：「演奏モード」項目の上部（演奏モードの外）に常に出ている「<b>Madness</b>」「<b>Dig Down</b>」ボタンで、保存した音色設定をすぐに呼び出せます。演奏モードが隠れている間も押せます。「Madness」は起動時の初期設定（アタック10%、サスティン90ms、スライドの効き35%、レゾナンス25%など）で、「Dig Down」はスライドの効き80%、サスティン200ms、レゾナンス150%にした設定です。現在の設定と一致しているプリセットはボタンが光り、設定を手で変えると光が消えます</li>
+      <li><b>フィルター</b>：パッドのどこを触れても、触れた瞬間は同じ音から始まります。その最初の閉じ具合（初期カットオフ、既定222Hz）は「エフェクトのパラメーター調整」の「最初の閉じ具合」スライダーで変えられます（小さいほどこもった音、大きいほど最初から開いた音）。触れた位置（原点）から指を離すほど（方向は問いません）フィルターがさらに開いて明るくなり、原点に戻していくと最初の閉じ具合に戻ります。開く速さは「スライドの効き」スライダーで調整でき、小さいほど緩やか（全開まで長くスライドが必要）、大きいほど素早く開きます（100%が従来の効き、初期値は緩やかな35%です）。指を離して触れ直すと、新しい位置が原点になります。カットオフ付近の強調（クセの強さ）は「<b>レゾナンス</b>」スライダー（0〜200%）で調整でき、小さいほど素直で丸い音、大きいほど尖ってスライドやうねりの動きが際立ちます（100%が従来の音で、初期値は25%です。上げすぎると鋭く大きな音になることがあります）</li>
       <li><b>うねり（ワブル）</b>：速さと深さは「エフェクトのパラメーター調整」のスライダーで決めます。「<b>うねり: オン／オフ</b>」で止めると、フィルターは指のスライド距離だけで決まる一定の開き具合になります</li>
       <li>複数指で触れた場合は、最初に触れた指が発音とフィルターを制御し、他の指は青い光だけが表示されます</li>
       <li>パッド右上の「<b>・</b>」ボタンを押すと、タッチパッドだけが画面全体に広がります。右上の「・」ボタンかEscキーで元に戻ります</li>
       <li>「<b>ディストーション: オン／オフ</b>」「<b>オクターバー: オン／オフ</b>」で、それぞれのエフェクトを個別に切り替えられます（演奏中でも切り替え可能）</li>
-      <li>「<b>エフェクトのパラメーター調整</b>」を開くと、アタックの強さ、サスティン（余韻の長さ）、フィルターの最初の閉じ具合とスライドの効き、ディストーションのドライブ量、オクターバーの下／上の量、うねりの速さ／深さをスライダーで調整できます（演奏中でもリアルタイムに反映されます）</li>
+      <li>「<b>エフェクトのパラメーター調整</b>」を開くと、アタックの強さ、サスティン（余韻の長さ）、フィルターの最初の閉じ具合・スライドの効き・レゾナンス、ディストーションのドライブ量、オクターバーの下／上の量、うねりの速さ／深さをスライダーで調整できます（演奏中でもリアルタイムに反映されます）</li>
       <li>「<b>パッド文字: オン／オフ</b>」をオンにすると、パッド上に「フィルター」「開き具合」「ワブル」の表示だけが出ます（それ以外の文字は出ません）。オフにするとその表示も消えてパッド面だけになります。全体表示中もその状態が維持されます</li>
       <li>パッドに触れた瞬間に、指の位置に<b>青い丸い光</b>が遅れなく現れて指の動きに追従します（マルチタッチ時は指ごとに表示。指を離すとふわっと消えます）</li>
-      <li><b>音程の切り替え</b>：ベンド（グライド）はかからず、鍵盤を押し替えるたびに音程が即座に切り替わって1音ごとにアタックが付きます。その強さは「エフェクトのパラメーター調整」の「アタックの強さ」スライダーで調整でき、0%では音量・明るさのアクセントなしで音程だけが切り替わり、100%が以前の強いアタックです（初期値は0%で、アクセントなしです）。ピッチベンドメッセージは、音程が滑らないよう受け付けません</li>
-      <li><b>サスティン（余韻）</b>：パッドから指を離したとき／ノートオフしたときに音が消えるまでの長さを、「エフェクトのパラメーター調整」の「サスティン」スライダーで0〜2000msに調整できます（初期値は20msで指を離すとほぼすぐに消え、0msでは従来通り素早く消えます）。余韻の途中で再度タッチ／ノートオンすると、その時点の音量から自然にアタックへつながります</li>
+      <li><b>音程の切り替え</b>：ベンド（グライド）はかからず、鍵盤を押し替えるたびに音程が即座に切り替わって1音ごとにアタックが付きます。その強さは「エフェクトのパラメーター調整」の「アタックの強さ」スライダーで調整でき、0%では音量・明るさのアクセントなしで音程だけが切り替わり、100%が以前の強いアタックです（初期値は10%です）。ピッチベンドメッセージは、音程が滑らないよう受け付けません</li>
+      <li><b>サスティン（余韻）</b>：パッドから指を離したとき／ノートオフしたときに音が消えるまでの長さを、「エフェクトのパラメーター調整」の「サスティン」スライダーで0〜2000msに調整できます（初期値は90msで、0msでは従来通り素早く消えます）。余韻の途中で再度タッチ／ノートオンすると、その時点の音量から自然にアタックへつながります</li>
       <li>モジュレーションホイール（CC1）：ワブルの深さ／サスティンペダル（CC64）にも対応</li>
       <li>「鍵盤ゲート」モードに切り替えると、鍵盤を押した瞬間にそのまま鳴る通常方式になります（パッドは音色操作のみ）。</li>
     </ul>
@@ -755,6 +797,7 @@
   var filterAmt = 0;                  // 0 = initial cutoff .. 1 = fully open (slide distance from touch origin)
   var filterSensitivity = 0.35;       // slide-distance -> opening scale (slider 20..200%); 1 = previous feel, default 0.35 = gentler
   var initialCutoffHz = 222;          // cutoff at the touch origin (distance 0); slider 60..2000Hz, log scale
+  var resonanceAmt = 0.25;            // filter resonance scale 0..2 (slider 0..200%); 1 = previous tone, default 25%
   var glowX = 0.5, glowY = 0.5;       // demo / Space glow position, normalized
   var wobbleRateHz = 3.8;             // wobble speed, set by slider (no longer pad Y)
   var wobbleOn = false;               // off by default; false: LFO depth 0, filter follows slide distance only
@@ -765,8 +808,8 @@
   // Effect parameters; defaults reproduce the previous fixed tone exactly.
   var driveK = 0.81;                  // distortion drive: tanh(driveK * x); 0.81 = slider 10% (12 = 100%)
   var wobbleDepthAmt = 0.35;          // LFO depth as a fraction of the cutoff
-  var attackAmt = 0;                  // re-attack strength 0..1 (slider %); 1 = previous strong attack, 0 = no accent (default)
-  var sustainReleaseMs = 20;          // release tail after pad-up / note-off, ms (slider 0..2000). Default 20ms: stops almost immediately
+  var attackAmt = 0.10;               // re-attack strength 0..1 (slider %); 1 = previous strong attack, 0 = no accent (default 10%)
+  var sustainReleaseMs = 90;          // release tail after pad-up / note-off, ms (slider 0..2000). Default 90ms
   var padTextOn = false;              // text overlays on the pad (off by default)
   var padOnly = false;                // pad-only full view
   var demo = { playing:false, timers:[] };
@@ -827,7 +870,7 @@
     master.connect(comp);
 
     var filter = AC.createBiquadFilter();
-    filter.type = "lowpass"; filter.Q.value = 13;
+    filter.type = "lowpass"; filter.Q.value = resonanceQ();
     // Overall trim for the octaver blend (see octTrimVal): everything
     // the filter outputs passes through it, so engaging the octaver
     // changes the spectrum without a big loudness jump. It is 1
@@ -916,6 +959,19 @@
   }
   function wobbleHz(){ return wobbleRateHz; }
 
+  // Resonance (the "レゾナンス" slider, 0..200%, default 25%).
+  // The previous fixed tone ran Q = 9 at the touch origin rising to
+  // 17 fully open; that curve is exactly 100% here. The Madness
+  // preset / startup default sits at 25% for a rounder tone.
+  // 0% flattens Q to 0.7 (no peak, plain round
+  // tone) and 200% doubles the peak's height above that floor
+  // (Q about 17..33), for a much sharper, more vocal sweep. The
+  // master compressor after the filter tames the extra peak level.
+  function resonanceQ(){
+    var baseQ = 9 + filterAmt * 8;
+    return 0.7 + resonanceAmt * (baseQ - 0.7);
+  }
+
   function applyPad(immediate){
     document.getElementById("ro-cutoff").textContent = Math.round(cutoffHz()) + " Hz";
     document.getElementById("ro-open").textContent = Math.round(filterAmt * 100) + "%";
@@ -925,7 +981,7 @@
     var t = AC.currentTime, tc = immediate ? 0.001 : 0.045;
     var cut = cutoffHz();
     nodes.filter.frequency.setTargetAtTime(cut, t, tc);
-    nodes.filter.Q.setTargetAtTime(9 + filterAmt * 8, t, tc);
+    nodes.filter.Q.setTargetAtTime(resonanceQ(), t, tc);
     nodes.lfo.frequency.setTargetAtTime(wobbleHz(), t, tc);
     // wobble depth: slider amount, mod wheel pushes it further.
     // When wobble is off the depth glides smoothly to 0, so the filter
@@ -1004,7 +1060,7 @@
   }
 
   // Per-note articulation, scaled by attackAmt (the "アタックの強さ"
-  // slider, default 0%). At 100% this is exactly the previous strong
+  // slider, default 10%). At 100% this is exactly the previous strong
   // re-attack: with dip=true (note changed while already sounding) the
   // gain drops to near silence for ~5ms — separating the notes and
   // masking the frequency step — then attacks back to a
@@ -1314,6 +1370,7 @@
   wobbleBtn.addEventListener("click", function(){
     ensureAudio();
     setWobble(!wobbleOn);
+    syncPresetButtons();
   });
 
   /* ================= distortion / octaver on/off ================= */
@@ -1330,12 +1387,14 @@
     distOn = !distOn;
     syncFxButtons();
     applyFx();
+    syncPresetButtons();
   });
   octBtn.addEventListener("click", function(){
     ensureAudio();
     octOn = !octOn;
     syncFxButtons();
     applyOctaver();
+    syncPresetButtons();
   });
 
   /* ================= effect parameters (collapsible panel) ================= */
@@ -1359,6 +1418,7 @@
       val.textContent = format(v);
       ensureAudio();
       apply(v);
+      syncPresetButtons();
     });
   }
   // initial-cutoff slider is logarithmic: 0..1000 -> 60..2000Hz
@@ -1388,6 +1448,12 @@
   bindParam("fx-filter-sens", "fx-filter-sens-val",
     function(v){ return Math.round(v) + "%"; },
     function(v){ filterSensitivity = v / 100; updateFilterFromPrimary(); });
+  // resonance: applyPad re-aims the filter Q (smoothed with
+  // setTargetAtTime), so dragging it mid-note is heard immediately
+  // with no zipper noise; 100% is the previous fixed Q curve.
+  bindParam("fx-resonance", "fx-resonance-val",
+    function(v){ return Math.round(v) + "%"; },
+    function(v){ resonanceAmt = v / 100; applyPad(false); });
   // drive slider is logarithmic: 0..100 -> tanh coefficient 0.6..12
   bindParam("fx-drive", "fx-drive-val",
     function(v){ return Math.round(v) + "%"; },
@@ -1407,12 +1473,102 @@
 
   /* ================= pad text on/off ================= */
   var padTextBtn = document.getElementById("pad-text-btn");
-  padTextBtn.addEventListener("click", function(){
-    padTextOn = !padTextOn;
+  function setPadText(on){
+    padTextOn = on;
     document.body.classList.toggle("pad-text-off", !padTextOn);
     padTextBtn.textContent = padTextOn ? "パッド文字: オン" : "パッド文字: オフ";
     padTextBtn.setAttribute("aria-pressed", padTextOn ? "true" : "false");
+  }
+  padTextBtn.addEventListener("click", function(){
+    setPadText(!padTextOn);
+    syncPresetButtons();
   });
+
+  /* ================= presets ================= */
+  // Two saved tone states, recalled from the buttons at the very top
+  // of the performance-mode block. "Madness" is the startup default
+  // state (attack 10%, sustain 90ms, slide sensitivity 35%, ...);
+  // "Dig Down" is the same state with the filter slide sensitivity
+  // raised to 80%, sustain lengthened to 200ms and resonance raised
+  // to 150%. Recalling a preset restores every tone setting
+  // (toggles and all parameter sliders) and applies it to the audio
+  // immediately, even mid-note; mode and master volume are untouched.
+  var PRESETS = {
+    madness: {
+      wobbleOn: false, distOn: false, octOn: true, padTextOn: false,
+      attack: 10, sustain: 90, initialCutoff: 373, filterSens: 35, resonance: 25,
+      drive: 10, octDown: 0, octUp: 60, wobbleSpeed: 3.8, wobbleDepth: 35
+    },
+    digdown: {
+      wobbleOn: false, distOn: false, octOn: true, padTextOn: false,
+      attack: 10, sustain: 200, initialCutoff: 373, filterSens: 80, resonance: 150,
+      drive: 10, octDown: 0, octUp: 60, wobbleSpeed: 3.8, wobbleDepth: 35
+    }
+  };
+  var presetMadnessBtn = document.getElementById("preset-madness");
+  var presetDigDownBtn = document.getElementById("preset-digdown");
+  function presetMatches(p){
+    return wobbleOn === p.wobbleOn && distOn === p.distOn &&
+      octOn === p.octOn && padTextOn === p.padTextOn &&
+      Math.abs(attackAmt * 100 - p.attack) < 0.5 &&
+      Math.abs(sustainReleaseMs - p.sustain) < 0.5 &&
+      initialCutoffHz === initialCutoffFromSlider(p.initialCutoff) &&
+      Math.abs(filterSensitivity * 100 - p.filterSens) < 0.5 &&
+      Math.abs(resonanceAmt * 100 - p.resonance) < 0.5 &&
+      Math.abs(driveK - 0.6 * Math.pow(20, p.drive / 100)) < 0.01 &&
+      Math.abs(octDownAmt * 100 - p.octDown) < 0.5 &&
+      Math.abs(octUpAmt * 100 - p.octUp) < 0.5 &&
+      Math.abs(wobbleRateHz - p.wobbleSpeed) < 0.05 &&
+      Math.abs(wobbleDepthAmt * 100 - p.wobbleDepth) < 0.5;
+  }
+  // The lit preset button shows which saved state the current
+  // settings match; tweaking anything by hand unlights both.
+  function syncPresetButtons(){
+    presetMadnessBtn.setAttribute("aria-pressed", presetMatches(PRESETS.madness) ? "true" : "false");
+    presetDigDownBtn.setAttribute("aria-pressed", presetMatches(PRESETS.digdown) ? "true" : "false");
+  }
+  function setParamSlider(id, valId, value, text){
+    document.getElementById(id).value = value;
+    document.getElementById(valId).textContent = text;
+  }
+  function applyPreset(p){
+    ensureAudio();
+    attackAmt = p.attack / 100;
+    sustainReleaseMs = p.sustain;
+    initialCutoffHz = initialCutoffFromSlider(p.initialCutoff);
+    filterSensitivity = p.filterSens / 100;
+    resonanceAmt = p.resonance / 100;
+    driveK = 0.6 * Math.pow(20, p.drive / 100);
+    octDownAmt = p.octDown / 100;
+    octUpAmt = p.octUp / 100;
+    wobbleRateHz = p.wobbleSpeed;
+    wobbleDepthAmt = p.wobbleDepth / 100;
+    distOn = p.distOn;
+    octOn = p.octOn;
+    setParamSlider("fx-attack", "fx-attack-val", p.attack, p.attack + "%");
+    setParamSlider("fx-sustain", "fx-sustain-val", p.sustain, p.sustain + "ms");
+    setParamSlider("fx-initial-cutoff", "fx-initial-cutoff-val", p.initialCutoff, initialCutoffHz + "Hz");
+    setParamSlider("fx-filter-sens", "fx-filter-sens-val", p.filterSens, p.filterSens + "%");
+    setParamSlider("fx-resonance", "fx-resonance-val", p.resonance, p.resonance + "%");
+    setParamSlider("fx-drive", "fx-drive-val", p.drive, p.drive + "%");
+    setParamSlider("fx-oct-down", "fx-oct-down-val", p.octDown, p.octDown + "%");
+    setParamSlider("fx-oct-up", "fx-oct-up-val", p.octUp, p.octUp + "%");
+    setParamSlider("fx-wobble-speed", "fx-wobble-speed-val", p.wobbleSpeed, p.wobbleSpeed.toFixed(1) + "Hz");
+    setParamSlider("fx-wobble-depth", "fx-wobble-depth-val", p.wobbleDepth, p.wobbleDepth + "%");
+    setWobble(p.wobbleOn);
+    syncFxButtons();
+    setPadText(p.padTextOn);
+    applyFx();
+    applyDist();
+    applyOctaver();
+    // Recompute the filter opening from the finger's current position
+    // so a sensitivity change is heard immediately, even mid-slide.
+    updateFilterFromPrimary();
+    syncPresetButtons();
+  }
+  presetMadnessBtn.addEventListener("click", function(){ applyPreset(PRESETS.madness); });
+  presetDigDownBtn.addEventListener("click", function(){ applyPreset(PRESETS.digdown); });
+  syncPresetButtons();   // startup state is the Madness preset
 
   /* ================= pad-only full view ================= */
   var padFullBtn = document.getElementById("pad-full-btn");
@@ -1614,6 +1770,21 @@
   });
 
   /* ================= mode / volume ================= */
+  // Performance-mode block show/hide. It starts hidden (the mode-body
+  // carries the hidden attribute in the markup); the ▼ header button
+  // opens it and turns into ▲ to hide it again. Hiding only affects
+  // the panel layout — mode, presets and effect toggles keep working
+  // exactly as set while hidden.
+  var modeToggleBtn = document.getElementById("mode-toggle-btn");
+  var modeBody = document.getElementById("mode-body");
+  var modeToggleArrow = document.getElementById("mode-toggle-arrow");
+  modeToggleBtn.addEventListener("click", function(){
+    var open = modeBody.hidden;
+    modeBody.hidden = !open;
+    modeToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    modeToggleArrow.textContent = open ? "▲" : "▼";
+  });
+
   var modeHint = document.getElementById("mode-hint");
   function setMode(m){
     mode = m;
@@ -1634,7 +1805,6 @@
 
   /* ================= guide ================= */
   var overlay = document.getElementById("guide-overlay");
-  document.getElementById("guide-btn").addEventListener("click", function(){ overlay.classList.add("open"); });
   document.getElementById("guide-close").addEventListener("click", function(){ overlay.classList.remove("open"); });
   overlay.addEventListener("click", function(e){ if (e.target === overlay) overlay.classList.remove("open"); });
 
@@ -1646,11 +1816,13 @@
     demo.timers = []; demo.playing = false; demo.gate = false;
     pad.classList.remove("demo");
     updateFilterFromPrimary();   // filter back to closed (or the real finger)
-    demoBtn.textContent = "▶ 試聴フレーズ";
-    demoBtn.classList.remove("playing");
+    if (demoBtn){
+      demoBtn.textContent = "▶ 試聴フレーズ";
+      demoBtn.classList.remove("playing");
+    }
     updateGate();
   }
-  demoBtn.addEventListener("click", function(){
+  if (demoBtn) demoBtn.addEventListener("click", function(){
     if (demo.playing){ stopDemo(); return; }
     ensureAudio();
     demo.playing = true; demo.gate = false;
@@ -1699,6 +1871,7 @@
   /* ================= connection status ================= */
   function setPill(id, state, text){
     var el = document.getElementById(id);
+    if (!el) return; /* status pills removed from the top bar */
     el.classList.toggle("on", state === "on");
     el.classList.toggle("warn", state === "warn");
     el.childNodes[1].textContent = text;
@@ -2352,6 +2525,7 @@
      support, or if registration fails, the app simply runs as a normal
      page. Nothing in the performance code depends on this script. */
   var installBtn = document.getElementById("install-btn");
+  var topbar = document.getElementById("topbar");
   var deferredPrompt = null;
   var standalone = window.matchMedia &&
     (window.matchMedia("(display-mode: standalone)").matches ||
@@ -2361,11 +2535,15 @@
   window.addEventListener("beforeinstallprompt", function(e){
     e.preventDefault();
     deferredPrompt = e;
-    if (installBtn && !standalone) installBtn.hidden = false;
+    if (installBtn && !standalone){
+      installBtn.hidden = false;
+      if (topbar) topbar.hidden = false;
+    }
   });
   window.addEventListener("appinstalled", function(){
     deferredPrompt = null;
     if (installBtn) installBtn.hidden = true;
+    if (topbar) topbar.hidden = true;
   });
   if (installBtn){
     installBtn.addEventListener("click", function(){
@@ -2373,6 +2551,7 @@
       var promptEvent = deferredPrompt;
       deferredPrompt = null;
       installBtn.hidden = true;
+      if (topbar) topbar.hidden = true;
       try {
         /* BeforeInstallPromptEvent's own install-dialog method (the
            browser's PWA install confirmation, not a JS dialog): */
