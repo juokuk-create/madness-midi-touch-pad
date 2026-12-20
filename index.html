@@ -10,13 +10,13 @@
      assets/ and are referenced with relative paths, so the same files
      work under the published link and on self-hosting. -->
 <link rel="manifest" href="assets/manifest.webmanifest" />
-<meta name="theme-color" content="#0a0d12" />
+<meta name="theme-color" content="#000000" />
 <meta name="application-name" content="Madness MIDI Touch Pad" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Madness Pad" />
-<meta name="msapplication-TileColor" content="#0a0d12" />
+<meta name="msapplication-TileColor" content="#000000" />
 <meta name="msapplication-TileImage" content="assets/icon-192.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
@@ -34,11 +34,11 @@
   }
   button, input[type=range]{ touch-action:manipulation; }
   :root{
-    --bg:#0a0d12; --panel:#12161f; --panel2:#171c28; --line:#262e3f;
+    --bg:#000; --panel:#12161f; --panel2:#171c28; --line:#262e3f;
     --ink:#eef2f8; --dim:#93a0b4; --acid:#c6f135; --cyan:#37d6e8; --mag:#ff4d7e;
-    --pad:#0e1420;
+    --pad:#000;
   }
-  html,body{ height:100%; }
+  html,body{ height:100%; background:#000; }
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"Zen Kaku Gothic New", system-ui, sans-serif;
@@ -111,8 +111,9 @@
   .mode-hint{ font-size:12.5px; color:var(--dim); line-height:1.55; margin-top:8px; }
   /* performance-mode block: collapsible via the ▼ header button and
      hidden at startup, so the connection area gets the space.
-     ▼ = press to open, ▲ = press to hide (same convention as the
-     effect-parameter panel's ▾/▴). */
+     ▼ = press to open, ▲ = press to hide. The effect-parameter
+     sliders live inside this block too, shown directly with no
+     second toggle of their own. */
   .mode-toggle{
     width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;
     background:var(--panel2); color:var(--dim); border:1px solid var(--line);
@@ -144,13 +145,15 @@
   .fx-grid .wobble-btn{ margin-top:0; padding:10px 6px; font-size:14px; }
   .fx-grid .wobble-btn.span2{ grid-column:1 / -1; }
 
-  /* ---------- effect parameter panel (collapsible) ---------- */
-  .block-fxparams .wobble-btn{ margin-top:0; }
+  /* ---------- effect parameters (inside the performance-mode block) ---------- */
+  .fx-params-title{
+    margin-top:14px; font-size:12px; font-weight:900; color:var(--dim);
+    letter-spacing:.14em;
+  }
   .fx-params{
     margin-top:8px; background:var(--panel2); border:1px solid var(--line);
     border-radius:12px; padding:6px 14px 12px;
   }
-  .fx-params[hidden]{ display:none; }
   .fx-group{ margin-top:12px; }
   .fx-group-title{ font-size:12.5px; font-weight:900; color:var(--acid); letter-spacing:.08em; margin-bottom:2px; }
   .param-row{
@@ -227,8 +230,8 @@
   .pad-wrap{ position:relative; min-height:0; }
   #pad{
     position:absolute; inset:0; border-radius:16px; overflow:hidden; cursor:pointer;
-    background:
-      radial-gradient(120% 90% at 50% 110%, #16233a 0%, var(--pad) 62%);
+    /* pure black pad background, no gradient tint */
+    background:var(--pad);
     border:1px solid var(--line); touch-action:none;
     user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
     -webkit-user-drag:none;
@@ -371,10 +374,12 @@
     }
     .note-name{ font-size:44px; }
     .last-midi{ margin-top:4px; }
-    .side .block-fxparams{ grid-column:1 / -1; }
-    /* with the parameter panel open, the side column scrolls internally
-       instead of pushing the pad and keyboard off the bottom */
-    body.fx-open .side{ max-height:54dvh; overflow-y:auto; }
+    /* with the performance-mode block open, it spans the full width so
+       the parameter sliders inside keep their room, and the side column
+       scrolls internally instead of pushing the pad and keyboard off
+       the bottom */
+    body.mode-open .side .block-mode{ grid-column:1 / -1; }
+    body.mode-open .side{ max-height:54dvh; overflow-y:auto; }
     .side .block-connect{ grid-column:1 / -1; }
     .connect-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .connect-btn{ margin-bottom:0; padding:8px 11px; }
@@ -403,7 +408,6 @@
     .param-row{ grid-template-columns:78px 1fr 50px; gap:8px; }
     .param-row label{ font-size:12px; }
     .fx-grid .wobble-btn{ line-height:1.25; padding:6px 2px; }
-    .block-fxparams .wobble-btn{ padding:7px 6px; font-size:13px; min-height:38px; }
     input[type=range]{ height:38px; }
     .pad-readout{ font-size:11px; gap:10px; left:10px; bottom:8px; }
     #pad-full-btn{ width:26px; height:26px; font-size:16px; top:8px; right:8px; }
@@ -456,7 +460,6 @@
     .segmented button{ min-height:36px; padding:5px 2px; }
     .wobble-btn{ min-height:34px; padding:5px 6px; }
     .fx-grid .wobble-btn{ min-height:34px; padding:4px 2px; line-height:1.15; }
-    .block-fxparams .wobble-btn{ min-height:34px; padding:5px 6px; }
     .connect-btn{ min-height:36px; padding:6px 11px; }
     .ble-extra-btn{ min-height:32px; padding:5px 8px; }
     .ble-mode-label{ margin:7px 0 4px; font-size:11px; }
@@ -520,94 +523,88 @@
           <button type="button" class="wobble-btn span2" id="pad-text-btn" aria-pressed="false">パッド文字: オフ</button>
         </div>
         <div class="mode-hint" id="mode-hint">鍵盤を押しても音は出ません。音程だけがセットされ、右のタッチパッドに触れている間だけ鳴ります。タッチしたまま鍵盤を押し替えると、音程はベンドせず即座に切り替わり、1音ごとにアタックが付きます（強さは「エフェクトのパラメーター調整」の「アタックの強さ」で変えられます）。</div>
-      </div>
-    </div>
-
-    <div class="block-fxparams">
-      <button type="button" class="wobble-btn" id="fx-params-btn" aria-expanded="false" aria-controls="fx-params">エフェクトのパラメーター調整 ▾</button>
-      <div class="fx-params" id="fx-params" hidden>
-        <div class="fx-group">
-          <div class="fx-group-title">アタック</div>
-          <div class="param-row">
-            <label for="fx-attack">アタックの強さ</label>
-            <input type="range" id="fx-attack" min="0" max="100" step="1" value="10" aria-label="アタックの強さ">
-            <span class="param-val" id="fx-attack-val">10%</span>
+        <div class="fx-params-title">エフェクトのパラメーター調整</div>
+        <div class="fx-params" id="fx-params">
+          <div class="fx-group">
+            <div class="fx-group-title">アタック</div>
+            <div class="param-row">
+              <label for="fx-attack">アタックの強さ</label>
+              <input type="range" id="fx-attack" min="0" max="100" step="1" value="10" aria-label="アタックの強さ">
+              <span class="param-val" id="fx-attack-val">10%</span>
+            </div>
+            <p class="param-hint">音を切り替えたときの立ち上がりの強さです。小さいほど柔らかくなり、0%では音程だけが即座に切り替わって、音量・明るさのアクセントは付きません（初期値は10%です）。100%が以前の強いアタックです。</p>
           </div>
-          <p class="param-hint">音を切り替えたときの立ち上がりの強さです。小さいほど柔らかくなり、0%では音程だけが即座に切り替わって、音量・明るさのアクセントは付きません（初期値は10%です）。100%が以前の強いアタックです。</p>
-        </div>
-        <div class="fx-group">
-          <div class="fx-group-title">サスティン</div>
-          <div class="param-row">
-            <label for="fx-sustain">余韻の長さ</label>
-            <input type="range" id="fx-sustain" min="0" max="2000" step="10" value="90" aria-label="サスティン（指を離したときの余韻の長さ）">
-            <span class="param-val" id="fx-sustain-val">90ms</span>
+          <div class="fx-group">
+            <div class="fx-group-title">サスティン</div>
+            <div class="param-row">
+              <label for="fx-sustain">余韻の長さ</label>
+              <input type="range" id="fx-sustain" min="0" max="2000" step="10" value="160" aria-label="サスティン（指を離したときの余韻の長さ）">
+              <span class="param-val" id="fx-sustain-val">160ms</span>
+            </div>
+            <p class="param-hint">パッドから指を離したとき／ノートオフしたときに、音が消えるまでの余韻の長さです（表示した時間ほどでほぼ消えます）。0msでは従来通り素早く消え、大きくするほど長く残ります。初期値は160msです。</p>
           </div>
-          <p class="param-hint">パッドから指を離したとき／ノートオフしたときに、音が消えるまでの余韻の長さです（表示した時間ほどでほぼ消えます）。0msでは従来通り素早く消え、大きくするほど長く残ります。初期値は90msです。</p>
-        </div>
-        <div class="fx-group">
-          <div class="fx-group-title">フィルター</div>
-          <div class="param-row">
-            <label for="fx-initial-cutoff">最初の閉じ具合</label>
-            <input type="range" id="fx-initial-cutoff" min="0" max="1000" step="1" value="373" aria-label="最初のフィルターの閉じ具合（初期カットオフ周波数）">
-            <span class="param-val" id="fx-initial-cutoff-val">222Hz</span>
+          <div class="fx-group">
+            <div class="fx-group-title">フィルター</div>
+            <div class="param-row">
+              <label for="fx-initial-cutoff">最初の閉じ具合</label>
+              <input type="range" id="fx-initial-cutoff" min="0" max="1000" step="1" value="373" aria-label="最初のフィルターの閉じ具合（初期カットオフ周波数）">
+              <span class="param-val" id="fx-initial-cutoff-val">222Hz</span>
+            </div>
+            <p class="param-hint">タッチした瞬間のカットオフ周波数です。小さいほど閉じた（こもった）音、大きいほど最初から開いた音になります。指をスライドすると、そこからさらに開いていきます。</p>
+            <div class="param-row">
+              <label for="fx-filter-sens">スライドの効き</label>
+              <input type="range" id="fx-filter-sens" min="20" max="200" step="5" value="35" aria-label="フィルターの効き（スライド距離に対する開き具合）">
+              <span class="param-val" id="fx-filter-sens-val">35%</span>
+            </div>
+            <p class="param-hint">タッチしてスライドしたとき、フィルターが開く速さです。小さいほど緩やかで、全開まで長くスライドする必要があります。大きいほど少しのスライドで素早く開きます。100%が従来の効きで、初期値は緩やかな35%です。演奏中に変えると、その場で開き具合に反映されます。</p>
+            <div class="param-row">
+              <label for="fx-resonance">レゾナンス</label>
+              <input type="range" id="fx-resonance" min="0" max="200" step="1" value="25" aria-label="フィルターのレゾナンス（カットオフ付近の強調）">
+              <span class="param-val" id="fx-resonance-val">25%</span>
+            </div>
+            <p class="param-hint">カットオフ付近の音の強調（クセの強さ）です。小さいほど素直で丸い音、大きいほどカットオフ付近が尖って、スライドやうねりの動きが際立ちます。100%が従来の音で、初期値は25%です。演奏中に変えると、その場で反映されます。上げすぎると鋭く大きな音になることがあります。</p>
           </div>
-          <p class="param-hint">タッチした瞬間のカットオフ周波数です。小さいほど閉じた（こもった）音、大きいほど最初から開いた音になります。指をスライドすると、そこからさらに開いていきます。</p>
-          <div class="param-row">
-            <label for="fx-filter-sens">スライドの効き</label>
-            <input type="range" id="fx-filter-sens" min="20" max="200" step="5" value="35" aria-label="フィルターの効き（スライド距離に対する開き具合）">
-            <span class="param-val" id="fx-filter-sens-val">35%</span>
+          <div class="fx-group">
+            <div class="fx-group-title">ディストーション</div>
+            <div class="param-row">
+              <label for="fx-drive">ドライブ量</label>
+              <input type="range" id="fx-drive" min="0" max="100" step="1" value="10" aria-label="ディストーションのドライブ量">
+              <span class="param-val" id="fx-drive-val">10%</span>
+            </div>
           </div>
-          <p class="param-hint">タッチしてスライドしたとき、フィルターが開く速さです。小さいほど緩やかで、全開まで長くスライドする必要があります。大きいほど少しのスライドで素早く開きます。100%が従来の効きで、初期値は緩やかな35%です。演奏中に変えると、その場で開き具合に反映されます。</p>
-          <div class="param-row">
-            <label for="fx-resonance">レゾナンス</label>
-            <input type="range" id="fx-resonance" min="0" max="200" step="1" value="25" aria-label="フィルターのレゾナンス（カットオフ付近の強調）">
-            <span class="param-val" id="fx-resonance-val">25%</span>
+          <div class="fx-group">
+            <div class="fx-group-title">オクターバー</div>
+            <div class="param-row">
+              <label for="fx-oct-down">下の量</label>
+              <input type="range" id="fx-oct-down" min="0" max="100" step="1" value="0" aria-label="オクターバーの下の量（1オクターブ下）">
+              <span class="param-val" id="fx-oct-down-val">0%</span>
+            </div>
+            <div class="param-row">
+              <label for="fx-oct-up">上の量</label>
+              <input type="range" id="fx-oct-up" min="0" max="100" step="1" value="60" aria-label="オクターバーの上の量（1オクターブ上）">
+              <span class="param-val" id="fx-oct-up-val">60%</span>
+            </div>
+            <p class="param-hint">現在の音程に追従する1オクターブ下／上の音を混ぜます。下を上げるほど太く重くなり、100%では下の音が主役に感じられる強さになります。上を上げるほど明るい倍音が増えます。</p>
           </div>
-          <p class="param-hint">カットオフ付近の音の強調（クセの強さ）です。小さいほど素直で丸い音、大きいほどカットオフ付近が尖って、スライドやうねりの動きが際立ちます。100%が従来の音で、初期値は25%です。演奏中に変えると、その場で反映されます。上げすぎると鋭く大きな音になることがあります。</p>
-        </div>
-        <div class="fx-group">
-          <div class="fx-group-title">ディストーション</div>
-          <div class="param-row">
-            <label for="fx-drive">ドライブ量</label>
-            <input type="range" id="fx-drive" min="0" max="100" step="1" value="10" aria-label="ディストーションのドライブ量">
-            <span class="param-val" id="fx-drive-val">10%</span>
-          </div>
-        </div>
-        <div class="fx-group">
-          <div class="fx-group-title">オクターバー</div>
-          <div class="param-row">
-            <label for="fx-oct-down">下の量</label>
-            <input type="range" id="fx-oct-down" min="0" max="100" step="1" value="0" aria-label="オクターバーの下の量（1オクターブ下）">
-            <span class="param-val" id="fx-oct-down-val">0%</span>
-          </div>
-          <div class="param-row">
-            <label for="fx-oct-up">上の量</label>
-            <input type="range" id="fx-oct-up" min="0" max="100" step="1" value="60" aria-label="オクターバーの上の量（1オクターブ上）">
-            <span class="param-val" id="fx-oct-up-val">60%</span>
-          </div>
-          <p class="param-hint">現在の音程に追従する1オクターブ下／上の音を混ぜます。下を上げるほど太く重くなり、100%では下の音が主役に感じられる強さになります。上を上げるほど明るい倍音が増えます。</p>
-        </div>
-        <div class="fx-group">
-          <div class="fx-group-title">うねり（ワブル）</div>
-          <div class="param-row">
-            <label for="fx-wobble-speed">速さ</label>
-            <input type="range" id="fx-wobble-speed" min="0.5" max="14" step="0.1" value="3.8" aria-label="うねりの速さ">
-            <span class="param-val" id="fx-wobble-speed-val">3.8Hz</span>
-          </div>
-          <div class="param-row">
-            <label for="fx-wobble-depth">深さ</label>
-            <input type="range" id="fx-wobble-depth" min="0" max="100" step="1" value="35" aria-label="うねりの深さ">
-            <span class="param-val" id="fx-wobble-depth-val">35%</span>
+          <div class="fx-group">
+            <div class="fx-group-title">うねり（ワブル）</div>
+            <div class="param-row">
+              <label for="fx-wobble-speed">速さ</label>
+              <input type="range" id="fx-wobble-speed" min="0.5" max="14" step="0.1" value="3.8" aria-label="うねりの速さ">
+              <span class="param-val" id="fx-wobble-speed-val">3.8Hz</span>
+            </div>
+            <div class="param-row">
+              <label for="fx-wobble-depth">深さ</label>
+              <input type="range" id="fx-wobble-depth" min="0" max="100" step="1" value="35" aria-label="うねりの深さ">
+              <span class="param-val" id="fx-wobble-depth-val">35%</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <div class="block-connect">
-      <div class="connect-head">
-        <div class="group-title">MIDIキーボード接続</div>
-        <div class="version-tag">Windowsインストール対応版 2026-12-16</div>
-      </div>
+      <div class="group-title">MIDIキーボード接続</div>
       <div class="connect-row">
         <button type="button" class="connect-btn" id="ble-btn">
           <span class="ico" aria-hidden="true">ᛒ</span>
@@ -618,8 +615,7 @@
           <span>Web MIDI接続<small>iPadはMIDIWeb Browser／PC Chrome・Edge</small></span>
         </button>
       </div>
-      <p class="connect-note">iPadでは、<b>MIDIWeb Browser</b>でこのページを開いた場合に「🎹 Web MIDI接続」が使えます（Safari／Bluefyでは使えません）。</p>
-      <div class="ble-mode-label">Bluetooth接続方式（両方試せます）</div>
+      <div class="ble-mode-label">Bluetooth接続方式</div>
       <div class="ble-mode" role="group" aria-label="Bluetooth接続方式">
         <button type="button" id="ble-mode-all" aria-pressed="false">すべてのデバイスから選ぶ</button>
         <button type="button" id="ble-mode-filter" aria-pressed="false">MIDIサービスで絞り込む</button>
@@ -627,10 +623,6 @@
       <button type="button" class="ble-extra-btn reconnect" id="ble-reconnect-btn" hidden>同じキーボードに再接続</button>
       <button type="button" class="ble-extra-btn" id="ble-all-btn">すべてのデバイスから選ぶ（出ない・つながらない時）</button>
       <div class="conn-msg" id="conn-msg" aria-live="polite" style="margin-top:8px"></div>
-      <div class="notice" style="margin-top:10px">
-        <b>iPadではMIDIWeb Browserでこのページを開くのがおすすめです。</b>iPad標準のBluetooth MIDI接続を経由して「🎹 Web MIDI接続」が使えます（GarageBandでつながるキーボードなら、こちらでもつながるはずです）。
-        Safari／ChromeではWeb MIDIもWeb Bluetoothも使えません。Bluefyの「Bluetooth直接接続」は代替手段ですが、機器によってはデバイス選択後に接続が完了しない場合があります。
-      </div>
     </div>
 
   </aside>
@@ -731,18 +723,18 @@
 
     <h3>音の操作</h3>
     <ul>
-      <li><b>マスター音量と演奏モードの表示</b>：「<b>マスター音量</b>」スライダーは設定パネルの一番上にあります。「<b>演奏モード</b>」の項目（タッチゲート／鍵盤ゲートの切り替え、うねり・ディストーション・オクターバー・パッド文字のオン／オフ）は、起動時は隠れています。「<b>演奏モード ▼</b>」ボタンを押すと開き、「<b>▲</b>」を押すとまた隠れます。隠れている間も、設定した内容はそのまま有効です</li>
-      <li><b>プリセット</b>：「演奏モード」項目の上部（演奏モードの外）に常に出ている「<b>Madness</b>」「<b>Dig Down</b>」ボタンで、保存した音色設定をすぐに呼び出せます。演奏モードが隠れている間も押せます。「Madness」は起動時の初期設定（アタック10%、サスティン90ms、スライドの効き35%、レゾナンス25%など）で、「Dig Down」はスライドの効き80%、サスティン200ms、レゾナンス150%にした設定です。現在の設定と一致しているプリセットはボタンが光り、設定を手で変えると光が消えます</li>
+      <li><b>マスター音量と演奏モードの表示</b>：「<b>マスター音量</b>」スライダーは設定パネルの一番上にあります。「<b>演奏モード</b>」の項目（タッチゲート／鍵盤ゲートの切り替え、うねり・ディストーション・オクターバー・パッド文字のオン／オフと、「エフェクトのパラメーター調整」のスライダー）は、起動時は隠れています。「<b>演奏モード ▼</b>」ボタンを押すと開き、「<b>▲</b>」を押すとまた隠れます。隠れている間も、設定した内容はそのまま有効です</li>
+      <li><b>プリセット</b>：「演奏モード」項目の上部（演奏モードの外）に常に出ている「<b>Madness</b>」「<b>Dig Down</b>」ボタンで、保存した音色設定をすぐに呼び出せます。演奏モードが隠れている間も押せます。「Madness」は起動時の初期設定（アタック10%、サスティン160ms、スライドの効き35%、レゾナンス25%など）で、「Dig Down」はスライドの効き80%、サスティン200ms、レゾナンス150%にした設定です。現在の設定と一致しているプリセットはボタンが光り、設定を手で変えると光が消えます</li>
       <li><b>フィルター</b>：パッドのどこを触れても、触れた瞬間は同じ音から始まります。その最初の閉じ具合（初期カットオフ、既定222Hz）は「エフェクトのパラメーター調整」の「最初の閉じ具合」スライダーで変えられます（小さいほどこもった音、大きいほど最初から開いた音）。触れた位置（原点）から指を離すほど（方向は問いません）フィルターがさらに開いて明るくなり、原点に戻していくと最初の閉じ具合に戻ります。開く速さは「スライドの効き」スライダーで調整でき、小さいほど緩やか（全開まで長くスライドが必要）、大きいほど素早く開きます（100%が従来の効き、初期値は緩やかな35%です）。指を離して触れ直すと、新しい位置が原点になります。カットオフ付近の強調（クセの強さ）は「<b>レゾナンス</b>」スライダー（0〜200%）で調整でき、小さいほど素直で丸い音、大きいほど尖ってスライドやうねりの動きが際立ちます（100%が従来の音で、初期値は25%です。上げすぎると鋭く大きな音になることがあります）</li>
       <li><b>うねり（ワブル）</b>：速さと深さは「エフェクトのパラメーター調整」のスライダーで決めます。「<b>うねり: オン／オフ</b>」で止めると、フィルターは指のスライド距離だけで決まる一定の開き具合になります</li>
       <li>複数指で触れた場合は、最初に触れた指が発音とフィルターを制御し、他の指は青い光だけが表示されます</li>
       <li>パッド右上の「<b>・</b>」ボタンを押すと、タッチパッドだけが画面全体に広がります。右上の「・」ボタンかEscキーで元に戻ります</li>
       <li>「<b>ディストーション: オン／オフ</b>」「<b>オクターバー: オン／オフ</b>」で、それぞれのエフェクトを個別に切り替えられます（演奏中でも切り替え可能）</li>
-      <li>「<b>エフェクトのパラメーター調整</b>」を開くと、アタックの強さ、サスティン（余韻の長さ）、フィルターの最初の閉じ具合・スライドの効き・レゾナンス、ディストーションのドライブ量、オクターバーの下／上の量、うねりの速さ／深さをスライダーで調整できます（演奏中でもリアルタイムに反映されます）</li>
+      <li>「<b>演奏モード</b>」を開くと、その中の「<b>エフェクトのパラメーター調整</b>」でアタックの強さ、サスティン（余韻の長さ）、フィルターの最初の閉じ具合・スライドの効き・レゾナンス、ディストーションのドライブ量、オクターバーの下／上の量、うねりの速さ／深さをスライダーで調整できます（演奏中でもリアルタイムに反映されます）</li>
       <li>「<b>パッド文字: オン／オフ</b>」をオンにすると、パッド上に「フィルター」「開き具合」「ワブル」の表示だけが出ます（それ以外の文字は出ません）。オフにするとその表示も消えてパッド面だけになります。全体表示中もその状態が維持されます</li>
       <li>パッドに触れた瞬間に、指の位置に<b>青い丸い光</b>が遅れなく現れて指の動きに追従します（マルチタッチ時は指ごとに表示。指を離すとふわっと消えます）</li>
       <li><b>音程の切り替え</b>：ベンド（グライド）はかからず、鍵盤を押し替えるたびに音程が即座に切り替わって1音ごとにアタックが付きます。その強さは「エフェクトのパラメーター調整」の「アタックの強さ」スライダーで調整でき、0%では音量・明るさのアクセントなしで音程だけが切り替わり、100%が以前の強いアタックです（初期値は10%です）。ピッチベンドメッセージは、音程が滑らないよう受け付けません</li>
-      <li><b>サスティン（余韻）</b>：パッドから指を離したとき／ノートオフしたときに音が消えるまでの長さを、「エフェクトのパラメーター調整」の「サスティン」スライダーで0〜2000msに調整できます（初期値は90msで、0msでは従来通り素早く消えます）。余韻の途中で再度タッチ／ノートオンすると、その時点の音量から自然にアタックへつながります</li>
+      <li><b>サスティン（余韻）</b>：パッドから指を離したとき／ノートオフしたときに音が消えるまでの長さを、「エフェクトのパラメーター調整」の「サスティン」スライダーで0〜2000msに調整できます（初期値は160msで、0msでは従来通り素早く消えます）。余韻の途中で再度タッチ／ノートオンすると、その時点の音量から自然にアタックへつながります</li>
       <li>モジュレーションホイール（CC1）：ワブルの深さ／サスティンペダル（CC64）にも対応</li>
       <li>「鍵盤ゲート」モードに切り替えると、鍵盤を押した瞬間にそのまま鳴る通常方式になります（パッドは音色操作のみ）。</li>
     </ul>
@@ -809,7 +801,7 @@
   var driveK = 0.81;                  // distortion drive: tanh(driveK * x); 0.81 = slider 10% (12 = 100%)
   var wobbleDepthAmt = 0.35;          // LFO depth as a fraction of the cutoff
   var attackAmt = 0.10;               // re-attack strength 0..1 (slider %); 1 = previous strong attack, 0 = no accent (default 10%)
-  var sustainReleaseMs = 90;          // release tail after pad-up / note-off, ms (slider 0..2000). Default 90ms
+  var sustainReleaseMs = 160;          // release tail after pad-up / note-off, ms (slider 0..2000). Default 160ms
   var padTextOn = false;              // text overlays on the pad (off by default)
   var padOnly = false;                // pad-only full view
   var demo = { playing:false, timers:[] };
@@ -1397,18 +1389,9 @@
     syncPresetButtons();
   });
 
-  /* ================= effect parameters (collapsible panel) ================= */
-  var fxParamsBtn = document.getElementById("fx-params-btn");
-  var fxParamsPanel = document.getElementById("fx-params");
-  fxParamsBtn.addEventListener("click", function(){
-    var open = fxParamsPanel.hidden;
-    fxParamsPanel.hidden = !open;
-    document.body.classList.toggle("fx-open", open);
-    fxParamsBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    fxParamsBtn.textContent = open
-      ? "エフェクトのパラメーター調整 ▴"
-      : "エフェクトのパラメーター調整 ▾";
-  });
+  /* ================= effect parameters ================= */
+  // The sliders sit inside the performance-mode block and are shown
+  // directly whenever it is open (no toggle of their own).
 
   function bindParam(id, valId, format, apply){
     var input = document.getElementById(id);
@@ -1487,7 +1470,7 @@
   /* ================= presets ================= */
   // Two saved tone states, recalled from the buttons at the very top
   // of the performance-mode block. "Madness" is the startup default
-  // state (attack 10%, sustain 90ms, slide sensitivity 35%, ...);
+  // state (attack 10%, sustain 160ms, slide sensitivity 35%, ...);
   // "Dig Down" is the same state with the filter slide sensitivity
   // raised to 80%, sustain lengthened to 200ms and resonance raised
   // to 150%. Recalling a preset restores every tone setting
@@ -1496,7 +1479,7 @@
   var PRESETS = {
     madness: {
       wobbleOn: false, distOn: false, octOn: true, padTextOn: false,
-      attack: 10, sustain: 90, initialCutoff: 373, filterSens: 35, resonance: 25,
+      attack: 10, sustain: 160, initialCutoff: 373, filterSens: 35, resonance: 25,
       drive: 10, octDown: 0, octUp: 60, wobbleSpeed: 3.8, wobbleDepth: 35
     },
     digdown: {
@@ -1772,15 +1755,17 @@
   /* ================= mode / volume ================= */
   // Performance-mode block show/hide. It starts hidden (the mode-body
   // carries the hidden attribute in the markup); the ▼ header button
-  // opens it and turns into ▲ to hide it again. Hiding only affects
-  // the panel layout — mode, presets and effect toggles keep working
-  // exactly as set while hidden.
+  // opens it and turns into ▲ to hide it again. The effect-parameter
+  // sliders live inside it, shown directly with no second toggle.
+  // Hiding only affects the panel layout — mode, presets, effect
+  // toggles and parameters keep working exactly as set while hidden.
   var modeToggleBtn = document.getElementById("mode-toggle-btn");
   var modeBody = document.getElementById("mode-body");
   var modeToggleArrow = document.getElementById("mode-toggle-arrow");
   modeToggleBtn.addEventListener("click", function(){
     var open = modeBody.hidden;
     modeBody.hidden = !open;
+    document.body.classList.toggle("mode-open", open);
     modeToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
     modeToggleArrow.textContent = open ? "▲" : "▼";
   });

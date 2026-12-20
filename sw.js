@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE_VERSION = "v4-2026-12-19";
+var CACHE_VERSION = "v5-2026-12-21";
 var CACHE_NAME = "madness-midi-touch-pad-" + CACHE_VERSION;
 var CACHE_PREFIX = "madness-midi-touch-pad-";
 
